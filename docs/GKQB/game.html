@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GKQuizButton Scoreboard</title>
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: sans-serif;
+            margin: 0;
+            padding: 10px;
+            background-color: #f0f0f0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        header {
+            flex: 0 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 10px;
+        }
+        h1 {
+            margin: 0;
+            font-size: 1.2rem;
+            color: #333;
+        }
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        #status {
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+
+        /* Main Scoreboard Area */
+        .scoreboard {
+            flex: 1;
+            display: grid;
+            grid-template-columns: repeat(16, 1fr);
+            gap: 5px;
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            overflow: hidden; /* Prevent overflow */
+            min-height: 0;
+        }
+
+        .player-card {
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background-color: #fff;
+            position: relative;
+            transition: background-color 0.2s;
+        }
+
+        .player-card.answering {
+            background-color: #ffd700; /* Gold */
+            border-color: #DAA520;
+        }
+        .player-card.winner {
+            background-color: #d4edda; /* Light Green */
+            border-color: #28a745;
+        }
+        .player-card.loser {
+            background-color: #f8d7da; /* Light Red */
+            border-color: #dc3545;
+        }
+        .player-card.reach {
+            box-shadow: 0 0 5px 2px #ffc107;
+        }
+
+        .player-name {
+            writing-mode: vertical-rl;
+            text-orientation: upright;
+            font-weight: bold;
+            letter-spacing: 2px;
+            margin: 10px 0;
+            font-size: 1.1rem;
+            flex: 1; /* Take remaining space */
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .player-stats {
+            width: 100%;
+            border-top: 1px solid #ddd;
+            padding: 5px 0;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            background-color: #f9f9f9;
+            border-bottom-left-radius: 4px;
+            border-bottom-right-radius: 4px;
+        }
+
+        .stat-box {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        .stat-o { color: #28a745; }
+        .stat-x { color: #dc3545; }
+        
+        .stat-label {
+            font-size: 0.7rem;
+            color: #666;
+            margin-right: 3px;
+        }
+
+        /* Footer Controls */
+        footer {
+            flex: 0 0 auto;
+            margin-top: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .control-panel {
+            background: white;
+            padding: 10px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .control-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            border-right: 1px solid #eee;
+            padding-right: 20px;
+        }
+        .control-group:last-child {
+            border-right: none;
+        }
+        .control-group h4 {
+            margin: 0;
+            font-size: 0.9rem;
+            color: #555;
+            white-space: nowrap;
+        }
+
+        button {
+            padding: 8px 16px;
+            font-size: 14px;
+            cursor: pointer;
+            border: none;
+            border-radius: 4px;
+            color: white;
+            white-space: nowrap;
+        }
+        button:hover { opacity: 0.9; }
+        button:disabled { background-color: #ccc; cursor: not-allowed; }
+
+        .btn-judge { height: 40px; font-size: 1.1rem; font-weight: bold; min-width: 80px; }
+
+        input[type="number"] {
+            width: 50px;
+            padding: 4px;
+        }
+        input[type="file"] {
+            font-size: 0.8rem;
+            width: 180px;
+        }
+        
+        .audio-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .audio-row {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.8rem;
+        }
+
+    </style>
+</head>
+<body>
+    <header>
+        <h1>GKQuizButton Scoreboard</h1>
+        <div class="header-controls">
+            <a href="index.html" style="margin-right: 15px; text-decoration: none; color: #007bff; font-weight: bold;">Go to Settings</a>
+            <span id="status">Disconnected</span>
+            <button id="connectBtn" style="flex: initial; width: auto;">Connect USB</button>
+        </div>
+    </header>
+
+    <div class="scoreboard" id="scoreboard">
+        <!-- Generated by JS -->
+    </div>
+
+    <footer>
+        <!-- Judge Controls -->
+        <div class="control-panel" style="justify-content: center; background-color: #f8f9fa;">
+            <button id="btnReset" class="btn-judge" style="background-color: #6c757d;">Reset</button>
+            <button id="btnCorrect" class="btn-judge" style="background-color: #28a745;">Correct</button>
+            <button id="btnWrong" class="btn-judge" style="background-color: #dc3545;">Wrong</button>
+        </div>
+
+        <!-- Settings -->
+        <div class="control-panel">
+            <div class="control-group">
+                <button id="btnScoreReset" style="background-color: #17a2b8;">Score Reset</button>
+            </div>
+            
+            <div class="control-group">
+                <h4>Rules</h4>
+                <label>Win: <input type="number" id="winCount" value="7" min="1"></label>
+                <label>Lose: <input type="number" id="loseCount" value="3" min="1"></label>
+            </div>
+
+            <div class="control-group">
+                <h4>Audio</h4>
+                <div class="audio-controls">
+                    <div class="audio-row">
+                        <button id="btnBgmCtrl" style="padding: 4px 8px; font-size: 0.8rem; width: 80px;">Play BGM</button>
+                        <input type="file" id="bgmFile" accept="audio/*" style="width: 150px;">
+                    </div>
+                    <div class="audio-row">
+                        <span>Win SE:</span> <input type="file" id="se1File" accept="audio/*">
+                    </div>
+                    <div class="audio-row">
+                        <span>Lose SE:</span> <input type="file" id="se2File" accept="audio/*">
+                    </div>
+                </div>
+            </div>
+            
+            <div class="control-group">
+                 <label><input type="checkbox" id="testMode"> Sim Mode</label>
+            </div>
+        </div>
+    </footer>
+
+    <script src="game.js"></script>
+</body>
+</html>

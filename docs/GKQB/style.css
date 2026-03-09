@@ -1,0 +1,168 @@
+* {
+    box-sizing: border-box;
+}
+body {
+    font-family: sans-serif;
+    margin: 0;
+    padding: 10px;
+    background-color: #f0f0f0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+header {
+    flex: 0 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: white;
+    padding: 10px 20px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    margin-bottom: 10px;
+}
+h1 {
+    margin: 0;
+    font-size: 1.2rem;
+    color: #333;
+}
+.main-container {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 280px 1fr 320px;
+    gap: 10px;
+    min-height: 0; /* Important for nested scrolling */
+}
+.panel {
+    background: white;
+    padding: 15px;
+    border-radius: 8px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+.panel h3 {
+    margin-top: 0;
+    margin-bottom: 10px;
+    font-size: 1rem;
+    color: #555;
+    border-bottom: 1px solid #eee;
+    padding-bottom: 5px;
+}
+.scrollable-content {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+/* Left Panel specific */
+.control-group {
+    margin-bottom: 15px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid #f0f0f0;
+}
+.control-group:last-child {
+    border-bottom: none;
+}
+.control-group h4 {
+    margin: 0 0 8px 0;
+    font-size: 0.9rem;
+    color: #777;
+}
+.btn-row {
+    display: flex;
+    gap: 5px;
+    flex-wrap: wrap;
+}
+button {
+    padding: 8px 12px;
+    font-size: 14px;
+    cursor: pointer;
+    border: none;
+    border-radius: 4px;
+    color: white;
+    background-color: #007bff;
+    flex: 1;
+}
+button:hover { opacity: 0.9; }
+button:disabled { background-color: #ccc; cursor: not-allowed; }
+
+.radio-group label {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 0.9rem;
+}
+
+/* Middle Panel (Ranks) specific */
+.rank-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    align-content: start;
+}
+.rank-item {
+    display: flex;
+    align-items: center;
+    background: #f9f9f9;
+    padding: 5px;
+    border-radius: 4px;
+    font-size: 0.85rem;
+}
+.rank-label {
+    flex: 1;
+    font-weight: bold;
+}
+.rank-inputs {
+    display: flex;
+    gap: 5px;
+}
+.rank-inputs div {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+.rank-inputs span {
+    font-size: 0.7rem;
+    color: #888;
+}
+input[type="number"] {
+    width: 40px;
+    padding: 2px;
+    text-align: center;
+}
+
+/* Right Panel (Colors) specific */
+.color-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+.color-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 5px;
+    border: 1px solid #eee;
+    border-radius: 4px;
+    font-size: 0.8rem;
+}
+input[type="color"] {
+    width: 100%;
+    height: 30px;
+    border: none;
+    background: none;
+    cursor: pointer;
+}
+
+/* Header controls */
+.header-controls {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+#status {
+    font-weight: bold;
+    font-size: 0.9rem;
+}
