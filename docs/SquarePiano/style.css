@@ -1,0 +1,78 @@
+body {
+    font-family: sans-serif;
+    background-color: #222;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    margin: 0;
+    overflow: hidden;
+}
+
+h1 {
+    margin-bottom: 10px;
+    font-size: 1.5rem;
+}
+
+.controls {
+    margin-bottom: 20px;
+    background: #333;
+    padding: 10px 20px;
+    border-radius: 8px;
+    text-align: center;
+}
+
+.key-row {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 5px;
+}
+
+.key {
+    width: 40px;
+    height: 40px;
+    margin: 2px;
+    border: 1px solid #555;
+    border-radius: 4px;
+    background-color: #444;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.1s;
+    font-size: 14px;
+    box-shadow: 0 2px 0 #222;
+}
+
+.key.active {
+    background-color: #00d2ff;
+    color: #000;
+    transform: translateY(2px);
+    box-shadow: none;
+    border-color: #00d2ff;
+}
+
+.freq-display {
+    height: 24px;
+    margin-bottom: 20px;
+    color: #00d2ff;
+    font-size: 1.2rem;
+    font-weight: bold;
+    text-align: center;
+    min-height: 1.5em;
+}
+
+.info {
+    margin-top: 20px;
+    color: #aaa;
+    font-size: 0.9rem;
+}
+
+#freq-display {
+    color: #00d2ff;
+    font-weight: bold;
+}

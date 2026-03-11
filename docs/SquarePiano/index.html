@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Square Wave Piano</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <h1>Square Wave Piano</h1>
+
+    <div class="controls">
+        <div>Frequency Offset: <span id="offset-val">0</span> Hz</div>
+        <div style="font-size: 0.8em; margin-top:5px; color:#aaa;">Shift + "&lt;" or "&gt;" to adjust</div>
+    </div>
+
+    <!-- ここに周波数表示を追加 -->
+    <div id="active-freq-display" class="freq-display"></div>
+
+    <div id="keyboard-container">
+        <!-- JSでキーを生成します -->
+    </div>
+
+    <div class="info">
+        <p>キーボードを押して演奏してください (矩形波)</p>
+        <p>左上から順に10Hzずつ高くなります</p>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
