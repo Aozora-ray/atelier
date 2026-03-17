@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OKLCH 均等カラーパレット</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+            margin: 0;
+            padding: 20px;
+        }
+        h1 {
+            font-size: 1.5rem;
+            margin-top: 0;
+            color: #2c3e50;
+        }
+        .controls {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: center;
+        }
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+        label {
+            font-weight: bold;
+            font-size: 0.9rem;
+        }
+        input[type="range"] {
+            width: 150px;
+        }
+        .value-display {
+            font-family: monospace;
+            color: #666;
+        }
+        .palette {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 15px;
+        }
+        .color-card {
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            transition: transform 0.1s;
+        }
+        .color-card:hover {
+            transform: translateY(-2px);
+        }
+        .color-box {
+            width: 100%;
+            height: 120px;
+        }
+        .color-info {
+            padding: 12px;
+            text-align: center;
+        }
+        .team-name {
+            font-weight: bold;
+            margin-bottom: 8px;
+            font-size: 1.1rem;
+        }
+        .color-code {
+            font-family: monospace;
+            font-size: 0.9rem;
+            color: #555;
+            margin: 4px 0;
+            background: #f0f0f0;
+            padding: 4px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .color-code:active {
+            background: #e0e0e0;
+        }
+        .toast {
+            visibility: hidden;
+            min-width: 250px;
+            background-color: #333;
+            color: #fff;
+            text-align: center;
+            border-radius: 4px;
+            padding: 16px;
+            position: fixed;
+            z-index: 1;
+            left: 50%;
+            bottom: 30px;
+            font-size: 17px;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 0.5s, bottom 0.5s;
+        }
+        .toast.show {
+            visibility: visible;
+            opacity: 1;
+            bottom: 50px;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>OKLCH 均等カラーパレット</h1>
+    
+    <div id="toast" class="toast">コピーしました</div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label for="numTeams">分割数</label>
+            <div>
+                <input type="range" id="numTeams" min="2" max="24" step="1" value="12">
+                <span id="numVal" class="value-display">12</span>
+            </div>
+        </div>
+        <div class="control-group">
+            <label for="lightness">明度 (L) - 明るさ</label>
+            <div>
+                <input type="range" id="lightness" min="0.3" max="0.99" step="0.01" value="0.75">
+                <span id="lVal" class="value-display">0.75</span>
+            </div>
+        </div>
+        <div class="control-group">
+            <label for="chroma">彩度 (C) - 鮮やかさ</label>
+            <div>
+                <input type="range" id="chroma" min="0.05" max="0.32" step="0.01" value="0.15">
+                <span id="cVal" class="value-display">0.15</span>
+            </div>
+        </div>
+    </div>
+
+    <div id="palette" class="palette"></div>
+
+    <script>
+        const elements = {
+            numTeams: document.getElementById('numTeams'),
+            lightness: document.getElementById('lightness'),
+            chroma: document.getElementById('chroma'),
+            numVal: document.getElementById('numVal'),
+            lVal: document.getElementById('lVal'),
+            cVal: document.getElementById('cVal'),
+            palette: document.getElementById('palette')
+        };
+
+        // Canvasを使って色を計算する (sRGBに変換・クランプされる)
+        function getComputedColors(colorString) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 1;
+            canvas.height = 1;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = colorString;
+            ctx.fillRect(0, 0, 1, 1);
+            const [r, g, b] = ctx.getImageData(0, 0, 1, 1).data;
+            
+            const toHex = (c) => {
+                const hex = c.toString(16).toUpperCase();
+                return hex.length === 1 ? '0' + hex : hex;
+            };
+
+            const hex = '#' + toHex(r) + toHex(g) + toHex(b);
+            const rgb = `RGB(${r}, ${g}, ${b})`;
+            
+            return { rgb, hex };
+        }
+
+        let toastTimeout;
+        function showToast(message) {
+            const toast = document.getElementById("toast");
+            toast.className = "toast show";
+            toast.textContent = message;
+            if (toastTimeout) clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(function(){ 
+                toast.className = toast.className.replace("show", ""); 
+            }, 3000);
+        }
+
+        async function copyToClipboard(text) {
+            try {
+                await navigator.clipboard.writeText(text);
+                showToast(`コピーしました: ${text}`);
+            } catch (err) {
+                console.error('Failed to copy: ', err);
+            }
+        }
+
+        function updatePalette() {
+            const n = parseInt(elements.numTeams.value);
+            const l = parseFloat(elements.lightness.value);
+            const c = parseFloat(elements.chroma.value);
+
+            // 表示の更新
+            elements.numVal.textContent = n;
+            elements.lVal.textContent = l.toFixed(2);
+            elements.cVal.textContent = c.toFixed(2);
+
+            elements.palette.innerHTML = '';
+
+            for (let i = 0; i < n; i++) {
+                const hue = (i / n) * 360;
+                const oklchString = `oklch(${l} ${c} ${hue})`;
+                
+                // RGBとHEXを計算
+                const colors = getComputedColors(oklchString);
+
+                const card = document.createElement('div');
+                card.className = 'color-card';
+                
+                card.innerHTML = `
+                    <div class="color-box" style="background-color: ${oklchString}"></div>
+                    <div class="color-info">
+                        <div class="team-name">${String(i + 1).padStart(2, '0')}</div>
+                        <div class="color-code" title="クリックでコピー" onclick="copyToClipboard('${colors.hex}')">${colors.hex}</div>
+                        <div class="color-code" title="クリックでコピー" onclick="copyToClipboard('${colors.rgb}')">${colors.rgb}</div>
+                    </div>
+                `;
+                elements.palette.appendChild(card);
+            }
+        }
+
+        // イベントリスナーの設定
+        ['numTeams', 'lightness', 'chroma'].forEach(id => {
+            elements[id].addEventListener('input', updatePalette);
+        });
+
+        // 初期描画
+        updatePalette();
+    </script>
+</body>
+</html>
