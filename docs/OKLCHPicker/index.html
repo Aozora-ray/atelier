@@ -43,6 +43,9 @@
         .value-display {
             font-family: monospace;
             color: #666;
+            display: inline-block;
+            width: 40px;
+            text-align: right;
         }
         .palette {
             display: grid;
@@ -55,6 +58,7 @@
             overflow: hidden;
             box-shadow: 0 2px 8px rgba(0,0,0,0.05);
             transition: transform 0.1s;
+            position: relative;
         }
         .color-card:hover {
             transform: translateY(-2px);
@@ -85,6 +89,7 @@
         .color-code:active {
             background: #e0e0e0;
         }
+        /* トースト通知 */
         .toast {
             visibility: hidden;
             min-width: 250px;
@@ -94,10 +99,10 @@
             border-radius: 4px;
             padding: 16px;
             position: fixed;
-            z-index: 1;
+            z-index: 100;
             left: 50%;
             bottom: 30px;
-            font-size: 17px;
+            font-size: 15px;
             transform: translateX(-50%);
             opacity: 0;
             transition: opacity 0.5s, bottom 0.5s;
@@ -106,6 +111,29 @@
             visibility: visible;
             opacity: 1;
             bottom: 50px;
+        }
+        /* ガマット警告用スタイル */
+        .global-warning {
+            background-color: #fff3cd;
+            color: #856404;
+            padding: 12px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border-left: 5px solid #ffeeba;
+            font-size: 0.95rem;
+            display: none; /* 初期状態は非表示 */
+        }
+        .gamut-badge {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(220, 53, 69, 0.9);
+            color: white;
+            font-size: 0.75rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+            pointer-events: none;
         }
     </style>
 </head>
@@ -117,24 +145,31 @@
 
     <div class="controls">
         <div class="control-group">
-            <label for="numTeams">分割数</label>
+            <label for="numTeams">分割数 1 ~ 36</label>
             <div>
-                <input type="range" id="numTeams" min="2" max="24" step="1" value="12">
+                <input type="range" id="numTeams" min="1" max="36" step="1" value="12">
                 <span id="numVal" class="value-display">12</span>
             </div>
         </div>
         <div class="control-group">
-            <label for="lightness">明度 (L) - 明るさ</label>
+            <label for="hueStart">色相 0 ~ 359</label>
             <div>
-                <input type="range" id="lightness" min="0.59" max="0.80" step="0.01" value="0.80">
-                <span id="lVal" class="value-display">0.80</span>
+                <input type="range" id="hueStart" min="0" max="359" step="1" value="0">
+                <span id="hVal" class="value-display">0</span>
             </div>
         </div>
         <div class="control-group">
-            <label for="chroma">彩度 (C) - 鮮やかさ</label>
+            <label for="chroma">彩度 0 〜 0.4</label>
             <div>
-                <input type="range" id="chroma" min="0.00" max="0.10" step="0.01" value="0.10">
+                <input type="range" id="chroma" min="0.00" max="0.40" step="0.01" value="0.10">
                 <span id="cVal" class="value-display">0.10</span>
+            </div>
+        </div>
+        <div class="control-group">
+            <label for="lightness">明度 0 〜 1.0</label>
+            <div>
+                <input type="range" id="lightness" min="0.00" max="1.00" step="0.01" value="0.80">
+                <span id="lVal" class="value-display">0.80</span>
             </div>
         </div>
     </div>
@@ -146,13 +181,44 @@
             numTeams: document.getElementById('numTeams'),
             lightness: document.getElementById('lightness'),
             chroma: document.getElementById('chroma'),
+            hueStart: document.getElementById('hueStart'),
             numVal: document.getElementById('numVal'),
             lVal: document.getElementById('lVal'),
             cVal: document.getElementById('cVal'),
-            palette: document.getElementById('palette')
+            hVal: document.getElementById('hVal'),
+            palette: document.getElementById('palette'),
         };
 
-        // Canvasを使って色を計算する (sRGBに変換・クランプされる)
+        // OKLCHがsRGBの色域に収まっているか（丸め込まれないか）を計算する関数
+        function isOutOfGamut(L, C, H) {
+            // 1. OKLCH -> OKLAB への変換
+            const hRad = H * Math.PI / 180;
+            const a = C * Math.cos(hRad);
+            const b = C * Math.sin(hRad);
+
+            // 2. OKLAB -> Linear sRGB への変換 (CSS Color 4 仕様の行列演算)
+            const l_ = L + 0.3963377774 * a + 0.2158037573 * b;
+            const m_ = L - 0.1055613458 * a - 0.0638541728 * b;
+            const s_ = L - 0.0894841775 * a - 1.2914855480 * b;
+
+            const l = Math.pow(Math.max(l_, 0), 3);
+            const m = Math.pow(Math.max(m_, 0), 3);
+            const s = Math.pow(Math.max(s_, 0), 3);
+
+            const r =  4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+            const g = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+            const b_lin = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s;
+
+            // 誤差を考慮して少しだけ余裕をもたせる
+            const epsilon = 0.0001;
+            
+            // RGBのいずれかが 0未満 または 1より大きい場合、sRGB色域外（丸め込み発生）
+            return (r < -epsilon || r > 1 + epsilon || 
+                    g < -epsilon || g > 1 + epsilon || 
+                    b_lin < -epsilon || b_lin > 1 + epsilon);
+        }
+
+        // Canvasを使って色を計算する (ブラウザによる強制sRGBクランプ後の値を取得)
         function getComputedColors(colorString) {
             const canvas = document.createElement('canvas');
             canvas.width = 1;
@@ -197,26 +263,41 @@
             const n = parseInt(elements.numTeams.value);
             const l = parseFloat(elements.lightness.value);
             const c = parseFloat(elements.chroma.value);
+            const hStart = parseInt(elements.hueStart.value);
 
             // 表示の更新
             elements.numVal.textContent = n;
             elements.lVal.textContent = l.toFixed(2);
             elements.cVal.textContent = c.toFixed(2);
+            elements.hVal.textContent = hStart;
 
             elements.palette.innerHTML = '';
+            
+            let hasGamutWarning = false;
 
             for (let i = 0; i < n; i++) {
-                const hue = (i / n) * 360;
+                const hue = ((i / n) * 360 + hStart) % 360;
                 const oklchString = `oklch(${l} ${c} ${hue})`;
                 
-                // RGBとHEXを計算
+                // 色域外判定を実行
+                const outOfGamut = isOutOfGamut(l, c, hue);
+                if (outOfGamut) {
+                    hasGamutWarning = true;
+                }
+
+                // 描画用のRGBとHEXを計算 (もし色域外なら、ここで妥協された値になる)
                 const colors = getComputedColors(oklchString);
 
                 const card = document.createElement('div');
                 card.className = 'color-card';
                 
+                // 色域外なら警告バッジを追加する
+                const badgeHtml = outOfGamut ? `<div class="gamut-badge">⚠️ 色域外</div>` : '';
+
                 card.innerHTML = `
-                    <div class="color-box" style="background-color: ${oklchString}"></div>
+                    <div class="color-box" style="background-color: ${oklchString}">
+                        ${badgeHtml}
+                    </div>
                     <div class="color-info">
                         <div class="team-name">${String(i + 1).padStart(2, '0')}</div>
                         <div class="color-code" title="クリックでコピー" onclick="copyToClipboard('${colors.hex}')">${colors.hex}</div>
@@ -226,9 +307,9 @@
                 elements.palette.appendChild(card);
             }
         }
-
+        
         // イベントリスナーの設定
-        ['numTeams', 'lightness', 'chroma'].forEach(id => {
+        ['numTeams', 'lightness', 'chroma', 'hueStart'].forEach(id => {
             elements[id].addEventListener('input', updatePalette);
         });
 
