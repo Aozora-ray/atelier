@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="ja">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Pomodoro</title>
+	<style>
+		:root {
+			color-scheme: dark;
+			--bg: #09111f;
+			--bg-soft: rgba(14, 24, 44, 0.82);
+			--panel: rgba(15, 25, 45, 0.78);
+			--panel-border: rgba(255, 255, 255, 0.08);
+			--text: #eef4ff;
+			--muted: #9ca9c7;
+			--accent: #8fbfd0;
+			--accent-2: #a9a7c8;
+			--work: #6fa8ff;
+			--break: #6fcf97;
+			--shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+			--radius: 28px;
+		}
+
+		* {
+			box-sizing: border-box;
+		}
+
+		html, body {
+			margin: 0;
+			min-height: 100%;
+			background:
+					radial-gradient(circle at top left, rgba(143, 191, 208, 0.10), transparent 30%),
+					radial-gradient(circle at top right, rgba(169, 167, 200, 0.10), transparent 36%),
+					radial-gradient(circle at bottom center, rgba(199, 138, 149, 0.08), transparent 34%),
+				linear-gradient(180deg, #050913 0%, #09111f 50%, #060912 100%);
+			color: var(--text);
+			font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+		}
+
+		body {
+			min-height: 100vh;
+			display: grid;
+			place-items: center;
+			padding: 24px;
+		}
+
+		.app {
+			width: min(100%, 1100px);
+			min-height: min(100vh - 48px, 860px);
+			display: grid;
+			grid-template-rows: auto 1fr auto;
+			gap: 24px;
+			position: relative;
+		}
+
+		.topbar, .footer {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 16px;
+		}
+
+		.brand {
+			display: grid;
+			gap: 6px;
+		}
+
+		.eyebrow {
+			letter-spacing: 0.2em;
+			text-transform: uppercase;
+			color: var(--muted);
+			font-size: 0.74rem;
+		}
+
+		h1 {
+			margin: 0;
+				font-size: clamp(1.18rem, 1.6vw, 1.6rem);
+				font-weight: 600;
+				letter-spacing: -0.02em;
+		}
+
+		.chip {
+			display: inline-flex;
+			align-items: center;
+			gap: 8px;
+			padding: 10px 14px;
+			border-radius: 999px;
+			border: 1px solid rgba(255,255,255,0.06);
+			background: rgba(255, 255, 255, 0.03);
+			color: var(--muted);
+			font-size: 0.9rem;
+			backdrop-filter: blur(6px);
+		}
+
+		.main {
+			display: grid;
+			place-items: center;
+			position: relative;
+			overflow: hidden;
+		}
+
+		.card {
+			width: min(100%, 760px);
+			padding: clamp(22px, 4vw, 42px);
+			border-radius: calc(var(--radius) + 12px);
+			border: 1px solid var(--panel-border);
+			background:
+					linear-gradient(180deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.025)),
+				var(--bg-soft);
+			box-shadow: var(--shadow);
+			backdrop-filter: blur(24px);
+			position: relative;
+		}
+
+		.grid {
+			display: grid;
+			grid-template-columns: minmax(260px, 1fr) minmax(220px, 280px);
+			gap: clamp(20px, 4vw, 38px);
+			align-items: center;
+		}
+
+		.timer-panel {
+			display: grid;
+			gap: 14px;
+			justify-items: center;
+		}
+
+		.ring-wrap {
+			position: relative;
+			aspect-ratio: 1;
+			width: min(100%, 500px);
+			justify-self: center;
+			display: grid;
+			place-items: center;
+		}
+
+		svg {
+			width: 100%;
+			height: 100%;
+			overflow: visible;
+			transform: rotate(-90deg);
+		}
+
+		.ring-bg {
+			stroke: rgba(255, 255, 255, 0.08);
+		}
+
+		.ring-progress {
+			transition: stroke-dashoffset 0.35s linear, stroke 0.35s ease;
+				filter: drop-shadow(0 0 12px rgba(143, 191, 208, 0.16));
+		}
+
+		.phase-badge {
+			position: absolute;
+			top: 18px;
+			left: 18px;
+			padding: 8px 12px;
+			border-radius: 999px;
+			background: rgba(9, 17, 31, 0.72);
+			border: 1px solid rgba(255, 255, 255, 0.1);
+			backdrop-filter: blur(14px);
+			font-size: 0.78rem;
+			font-weight: 700;
+			letter-spacing: 0.08em;
+			text-transform: uppercase;
+			color: var(--muted);
+		}
+
+		.timer-copy {
+			position: absolute;
+			inset: 0;
+			display: grid;
+			place-items: center;
+			text-align: center;
+			gap: 0;
+			padding: 24px;
+			pointer-events: none;
+		}
+
+		.phase-label {
+			display: none;
+		}
+
+		.time {
+			font-size: clamp(3.2rem, 9vw, 6.2rem);
+			font-weight: 800;
+			line-height: 0.9;
+			letter-spacing: -0.05em;
+			font-variant-numeric: tabular-nums;
+		}
+
+		.subline {
+			color: var(--muted);
+			font-size: 0.96rem;
+			line-height: 1.65;
+			text-align: center;
+			max-width: 36ch;
+		}
+
+		.ring-caption {
+			color: var(--muted);
+			font-size: 0.96rem;
+			line-height: 1.65;
+			text-align: center;
+			max-width: 36ch;
+		}
+
+		.stats {
+			display: grid;
+			gap: 14px;
+		}
+
+		.stat {
+			padding: 16px 18px;
+			border-radius: 18px;
+			background: rgba(255, 255, 255, 0.04);
+			border: 1px solid rgba(255, 255, 255, 0.08);
+		}
+
+		.stat .label {
+			color: var(--muted);
+			font-size: 0.84rem;
+			margin-bottom: 8px;
+		}
+
+		.stat .value {
+			font-size: 1.08rem;
+			font-weight: 650;
+			font-variant-numeric: tabular-nums;
+		}
+
+		.actions {
+			display: flex;
+			flex-wrap: wrap;
+			gap: 12px;
+			justify-content: flex-end;
+		}
+
+		button, input {
+			font: inherit;
+		}
+
+		.button {
+			appearance: none;
+			border: 0;
+			border-radius: 999px;
+			padding: 12px 16px;
+			cursor: pointer;
+			color: var(--text);
+			background: rgba(255, 255, 255, 0.08);
+			border: 1px solid rgba(255, 255, 255, 0.12);
+			transition: transform 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+		}
+
+		.button:hover {
+			transform: translateY(-1px);
+			background: rgba(255, 255, 255, 0.11);
+			border-color: rgba(255, 255, 255, 0.2);
+		}
+
+		.button.primary {
+				background: linear-gradient(135deg, rgba(143, 191, 208, 0.16), rgba(169, 167, 200, 0.14));
+				border-color: rgba(143, 191, 208, 0.22);
+		}
+
+		.button.ghost {
+			background: transparent;
+		}
+
+		.status-dot {
+			width: 10px;
+			height: 10px;
+			border-radius: 50%;
+			background: var(--accent);
+			box-shadow: 0 0 8px rgba(0,0,0,0.35);
+			flex: none;
+		}
+
+		.footer {
+			color: var(--muted);
+			font-size: 0.92rem;
+		}
+
+		.modal-backdrop {
+			position: fixed;
+			inset: 0;
+			display: grid;
+			place-items: center;
+			background: rgba(0, 0, 0, 0.56);
+			padding: 20px;
+		}
+
+		.modal-backdrop[hidden] {
+			display: none;
+		}
+
+		.modal {
+			width: min(100%, 560px);
+			border-radius: 26px;
+			border: 1px solid rgba(255, 255, 255, 0.12);
+				background: rgba(9, 17, 31, 0.94);
+			box-shadow: 0 28px 90px rgba(0, 0, 0, 0.5);
+			backdrop-filter: blur(20px);
+			padding: 24px;
+		}
+
+		.modal h2 {
+			margin: 0 0 18px;
+			font-size: 1.25rem;
+		}
+
+		.form-grid {
+			display: grid;
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+			gap: 14px;
+		}
+
+		.field {
+			display: grid;
+			gap: 8px;
+		}
+
+		label {
+			color: var(--muted);
+			font-size: 0.9rem;
+		}
+
+		input[type="time"],
+		input[type="number"] {
+			width: 100%;
+			padding: 13px 14px;
+			border-radius: 14px;
+			border: 1px solid rgba(255, 255, 255, 0.12);
+			background: rgba(255, 255, 255, 0.04);
+			color: var(--text);
+			outline: none;
+		}
+
+		input[type="time"]::-webkit-calendar-picker-indicator {
+			filter: invert(1);
+			opacity: 0.72;
+		}
+
+		.modal-actions {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: flex-end;
+			gap: 12px;
+			margin-top: 18px;
+		}
+
+		.tiny {
+			margin-top: 12px;
+			color: var(--muted);
+			font-size: 0.86rem;
+			line-height: 1.6;
+		}
+
+		.pulse {
+			animation: pulse 1.4s ease-in-out infinite;
+		}
+
+		@keyframes pulse {
+			0%, 100% { transform: scale(1); }
+			50% { transform: scale(1.03); }
+		}
+
+		@media (max-width: 780px) {
+			.app {
+				min-height: auto;
+			}
+
+			.topbar, .footer, .actions {
+				align-items: flex-start;
+				flex-direction: column;
+			}
+
+			.grid {
+				grid-template-columns: 1fr;
+			}
+
+			.ring-wrap {
+				width: min(100%, 420px);
+			}
+
+			.form-grid {
+				grid-template-columns: 1fr;
+			}
+		}
+	</style>
+</head>
+<body>
+	<div class="app">
+		<header class="topbar">
+			<div class="brand">
+				<div class="eyebrow">Pomodoro Timer</div>
+					<h1>ポモドーロタイマー</h1>
+			</div>
+			<div class="chip" id="clockChip">
+				<span class="status-dot" id="statusDot"></span>
+				<span id="clockText">--:--:--</span>
+			</div>
+		</header>
+
+		<main class="main">
+			<section class="card">
+				<div class="grid">
+					<div class="timer-panel">
+						<div class="ring-wrap" aria-label="ポモドーロ残り時間表示">
+							<svg viewBox="0 0 360 360" role="img" aria-labelledby="title desc">
+								<title id="title">Pomodoro Progress</title>
+								<desc id="desc">現在のフェーズの進行状況を示す円形タイマー</desc>
+								<circle cx="180" cy="180" r="140" fill="none" stroke-width="26" class="ring-bg"></circle>
+								<circle cx="180" cy="180" r="140" fill="none" stroke-width="26" class="ring-progress" id="progressRing" stroke-linecap="round"></circle>
+							</svg>
+							<div class="phase-badge" id="phaseLabel">Loading</div>
+							<div class="timer-copy">
+								<div class="time" id="timeLeft">00:00</div>
+							</div>
+						</div>
+						<div class="ring-caption subline" id="phaseDetail">同期中...</div>
+					</div>
+
+					<div class="stats">
+						<div class="stat">
+							<div class="label">次の切り替わり</div>
+							<div class="value" id="nextSwitch">--:--:--</div>
+						</div>
+						<div class="stat">
+							<div class="label">開始基準</div>
+							<div class="value" id="anchorText">--:--</div>
+						</div>
+						<div class="stat">
+							<div class="label">設定</div>
+							<div class="value" id="settingsSummary">Work 25分 / Break 5分</div>
+						</div>
+						<div class="actions">
+							<button class="button primary" id="openSettings">設定</button>
+							<button class="button ghost" id="toggleSound">通知音: ON</button>
+						</div>
+					</div>
+				</div>
+			</section>
+		</main>
+
+		<footer class="footer">
+			<div id="footerNote">開始時刻に合わせて、ワークとブレイクが自動で切り替わります。</div>
+			<div id="countNote">ページを開いたままにしておくと同期し続けます。</div>
+		</footer>
+	</div>
+
+	<div class="modal-backdrop" id="settingsModal" hidden>
+		<div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+			<h2 id="settingsTitle">タイマー設定</h2>
+			<div class="form-grid">
+				<div class="field">
+					<label for="startTime">開始時刻</label>
+					<input type="time" id="startTime">
+				</div>
+				<div class="field">
+					<label for="workMinutes">作業時間（分）</label>
+					<input type="number" id="workMinutes" min="1" max="180" step="1">
+				</div>
+				<div class="field">
+					<label for="breakMinutes">休憩時間（分）</label>
+					<input type="number" id="breakMinutes" min="1" max="60" step="1">
+				</div>
+
+			</div>
+			<div class="tiny">開始時刻を 10:00 にすると、25分作業 + 5分休憩の境目が 10:30 のように時刻に揃って進みます。</div>
+			<div class="modal-actions">
+				<button class="button ghost" id="closeSettings">キャンセル</button>
+				<button class="button primary" id="saveSettings">保存</button>
+			</div>
+		</div>
+	</div>
+
+	<script>
+		const STORAGE_KEY = 'atelier-pomodoro-settings';
+		const DEFAULTS = {
+			startTime: '10:00',
+			workMinutes: 25,
+				breakMinutes: 5,
+			soundEnabled: true,
+		};
+
+		const elements = {
+			clockText: document.getElementById('clockText'),
+			phaseLabel: document.getElementById('phaseLabel'),
+			timeLeft: document.getElementById('timeLeft'),
+			phaseDetail: document.getElementById('phaseDetail'),
+			nextSwitch: document.getElementById('nextSwitch'),
+			anchorText: document.getElementById('anchorText'),
+			settingsSummary: document.getElementById('settingsSummary'),
+			footerNote: document.getElementById('footerNote'),
+			countNote: document.getElementById('countNote'),
+			progressRing: document.getElementById('progressRing'),
+			statusDot: document.getElementById('statusDot'),
+			clockChip: document.getElementById('clockChip'),
+			settingsModal: document.getElementById('settingsModal'),
+			openSettings: document.getElementById('openSettings'),
+			closeSettings: document.getElementById('closeSettings'),
+			saveSettings: document.getElementById('saveSettings'),
+			toggleSound: document.getElementById('toggleSound'),
+			startTime: document.getElementById('startTime'),
+			workMinutes: document.getElementById('workMinutes'),
+			breakMinutes: document.getElementById('breakMinutes'),
+		};
+
+		const radius = 140;
+		const circumference = 2 * Math.PI * radius;
+		elements.progressRing.style.strokeDasharray = `${circumference}`;
+
+		const audio = {
+			context: null,
+			unlocked: false,
+		};
+
+		let settings = loadSettings();
+		let transitionToken = null;
+
+		applySettingsToForm();
+		updateSettingsSummary();
+
+		elements.progressRing.style.strokeDashoffset = `${circumference}`;
+
+		elements.openSettings.addEventListener('click', () => {
+			applySettingsToForm();
+			elements.settingsModal.hidden = false;
+			elements.startTime.focus();
+		});
+
+		elements.closeSettings.addEventListener('click', closeModal);
+		elements.settingsModal.addEventListener('click', (event) => {
+			if (event.target === elements.settingsModal) {
+				closeModal();
+			}
+		});
+
+		elements.saveSettings.addEventListener('click', () => {
+			const nextSettings = {
+				startTime: elements.startTime.value || DEFAULTS.startTime,
+				workMinutes: clampNumber(elements.workMinutes.value, 1, 180, DEFAULTS.workMinutes),
+				breakMinutes: clampNumber(elements.breakMinutes.value, 1, 60, DEFAULTS.breakMinutes),
+				soundEnabled: settings.soundEnabled,
+			};
+			settings = nextSettings;
+			persistSettings();
+			updateSettingsSummary();
+			closeModal();
+			renderNow();
+		});
+
+		elements.toggleSound.addEventListener('click', async () => {
+			settings.soundEnabled = !settings.soundEnabled;
+			persistSettings();
+			elements.toggleSound.textContent = `通知音: ${settings.soundEnabled ? 'ON' : 'OFF'}`;
+			if (settings.soundEnabled) {
+				await unlockAudio();
+				// stronger preview sound when enabling
+				beep(740, 0.4, 'sine', 0.08);
+			}
+		});
+
+	    const primeAudio = () => {
+	      if (settings.soundEnabled) {
+	        unlockAudio();
+	      }
+	    };
+
+	    document.addEventListener('pointerdown', primeAudio, { once: true, capture: true });
+	    document.addEventListener('keydown', primeAudio, { once: true, capture: true });
+
+		document.addEventListener('visibilitychange', () => {
+			if (!document.hidden) {
+				renderNow();
+			}
+		});
+
+		document.addEventListener('keydown', (event) => {
+			if (event.key === 'Escape' && !elements.settingsModal.hidden) {
+				closeModal();
+			}
+		});
+
+		requestAnimationFrame(tick);
+
+		function loadSettings() {
+			try {
+				const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY));
+				return {
+					...DEFAULTS,
+					...(parsed || {}),
+					soundEnabled: parsed?.soundEnabled ?? DEFAULTS.soundEnabled,
+				};
+			} catch {
+				return { ...DEFAULTS };
+			}
+		}
+
+		function persistSettings() {
+			localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+			elements.toggleSound.textContent = `通知音: ${settings.soundEnabled ? 'ON' : 'OFF'}`;
+		}
+
+		function applySettingsToForm() {
+			elements.startTime.value = settings.startTime;
+			elements.workMinutes.value = settings.workMinutes;
+			elements.breakMinutes.value = settings.breakMinutes;
+			elements.toggleSound.textContent = `通知音: ${settings.soundEnabled ? 'ON' : 'OFF'}`;
+		}
+
+		function updateSettingsSummary() {
+			elements.settingsSummary.textContent = `Work ${settings.workMinutes}分 / Break ${settings.breakMinutes}分`;
+			elements.anchorText.textContent = settings.startTime;
+		}
+
+		function closeModal() {
+			elements.settingsModal.hidden = true;
+		}
+
+		function clampNumber(value, min, max, fallback) {
+			const num = Number.parseInt(value, 10);
+			if (Number.isNaN(num)) {
+				return fallback;
+			}
+			return Math.min(max, Math.max(min, num));
+		}
+
+		function parseAnchorToday(timeString) {
+			const [hours, minutes] = timeString.split(':').map(Number);
+			const anchor = new Date();
+			anchor.setHours(hours, minutes, 0, 0);
+			return anchor;
+		}
+
+		function getTimeline(now) {
+			const work = settings.workMinutes * 60 * 1000;
+			const breakTime = settings.breakMinutes * 60 * 1000;
+			const cycle = work + breakTime;
+			const anchor = parseAnchorToday(settings.startTime);
+			const diff = now.getTime() - anchor.getTime();
+			const shift = ((diff % cycle) + cycle) % cycle;
+			const phaseIsWork = shift < work;
+			const phaseDuration = phaseIsWork ? work : breakTime;
+			const phaseElapsed = phaseIsWork ? shift : shift - work;
+			const phaseRemaining = phaseDuration - phaseElapsed;
+			const cycleIndex = diff >= 0 ? Math.floor(diff / cycle) : Math.ceil(diff / cycle) - 1;
+			const cycleStart = new Date(anchor.getTime() + cycleIndex * cycle);
+			const phaseStart = new Date(cycleStart.getTime() + (phaseIsWork ? 0 : work));
+			const nextSwitch = new Date(phaseStart.getTime() + phaseDuration);
+			const phaseNumber = Math.max(cycleIndex, 0) + 1;
+
+			return {
+				anchor,
+				phaseIsWork,
+				phaseDuration,
+				phaseElapsed,
+				phaseRemaining,
+				phaseStart,
+				nextSwitch,
+				phaseNumber,
+				inFuture: now < anchor,
+			};
+		}
+
+		function formatClock(date) {
+			return new Intl.DateTimeFormat('ja-JP', {
+				hour: '2-digit',
+				minute: '2-digit',
+				second: '2-digit',
+				hour12: false,
+			}).format(date);
+		}
+
+		function formatTime(date) {
+			return new Intl.DateTimeFormat('ja-JP', {
+				hour: '2-digit',
+				minute: '2-digit',
+				hour12: false,
+			}).format(date);
+		}
+
+		function formatDuration(ms) {
+			const total = Math.max(0, Math.ceil(ms / 1000));
+			const minutes = Math.floor(total / 60);
+			const seconds = total % 60;
+			return `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+		}
+
+		function render(now = new Date()) {
+			const timeline = getTimeline(now);
+			const phaseName = timeline.phaseIsWork ? 'WORK' : 'BREAK';
+			const phaseColor = timeline.phaseIsWork ? 'var(--work)' : 'var(--break)';
+			const progress = timeline.inFuture ? 0 : Math.min(1, timeline.phaseElapsed / timeline.phaseDuration);
+			const dashOffset = circumference * (1 - progress);
+
+			elements.clockText && (elements.clockText.textContent = formatClock(now));
+			elements.phaseLabel.textContent = timeline.inFuture ? 'WAIT' : phaseName;
+			elements.phaseLabel.style.color = phaseColor;
+			elements.timeLeft.textContent = timeline.inFuture ? formatDuration(timeline.anchor.getTime() - now.getTime()) : formatDuration(timeline.phaseRemaining);
+			elements.phaseDetail.textContent = timeline.inFuture
+				? `開始まで待機中 / ${formatTime(timeline.anchor)} から開始`
+				: `${timeline.phaseIsWork ? '作業' : '休憩'} ${timeline.phaseNumber}周目 / 次は ${timeline.phaseIsWork ? '休憩' : '作業'}`;
+			elements.nextSwitch.textContent = timeline.inFuture ? formatTime(timeline.anchor) : formatTime(timeline.nextSwitch);
+			elements.progressRing.style.stroke = phaseColor;
+			elements.progressRing.style.strokeDashoffset = `${dashOffset}`;
+			if (elements.statusDot) {
+				elements.statusDot.style.background = phaseColor;
+				elements.statusDot.style.color = phaseColor;
+			}
+			if (elements.clockChip) {
+				elements.clockChip.style.borderColor = timeline.phaseIsWork ? 'rgba(111, 168, 255, 0.12)' : 'rgba(111, 207, 151, 0.12)';
+				elements.clockChip.style.boxShadow = '0 6px 18px rgba(0,0,0,0.22)';
+			}
+			elements.footerNote.textContent = timeline.inFuture
+				? '開始時刻になるまで待機しています。'
+				: `${timeline.phaseIsWork ? '作業' : '休憩'}フェーズ進行中。切り替わりは時刻に揃えて自動実行されます。`;
+			elements.countNote.textContent = `次の切り替わり ${formatTime(timeline.nextSwitch)} / 1周 ${settings.workMinutes + settings.breakMinutes}分`;
+
+			// avoid strong pulsing animation on the chip to keep effects subtle
+
+			const token = `${timeline.phaseIsWork ? 'w' : 'b'}:${timeline.phaseStart.getTime()}`;
+			if (transitionToken !== token) {
+				if (transitionToken !== null && settings.soundEnabled) {
+					fireTransitionSound(timeline.phaseIsWork);
+				}
+				transitionToken = token;
+			}
+		}
+
+		function renderNow() {
+			render(new Date());
+		}
+
+		function tick() {
+			renderNow();
+			const now = Date.now();
+			const secondDelay = 1000 - (now % 1000);
+			setTimeout(() => requestAnimationFrame(tick), secondDelay);
+		}
+
+		async function unlockAudio() {
+			if (!audio.context) {
+				audio.context = new (window.AudioContext || window.webkitAudioContext)();
+			}
+			if (audio.context.state === 'suspended') {
+				await audio.context.resume();
+			}
+			audio.unlocked = true;
+		}
+
+		function beep(frequency, duration, type = 'sine', gainValue = 0.06) {
+			if (!settings.soundEnabled) {
+				return;
+			}
+			if (!audio.context) {
+				return;
+			}
+			const context = audio.context;
+			const oscillator = context.createOscillator();
+			const gain = context.createGain();
+			oscillator.type = type;
+			oscillator.frequency.value = frequency;
+			gain.gain.value = gainValue;
+			oscillator.connect(gain);
+			gain.connect(context.destination);
+			oscillator.start();
+			gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + duration);
+			oscillator.stop(context.currentTime + duration + 0.02);
+		}
+
+		async function fireTransitionSound(isWorkPhase) {
+			await unlockAudio();
+			if (isWorkPhase) {
+				// extended ascending sequence for work->break (more notes, longer)
+				beep(660, 0.5, 'triangle', 0.12);
+				setTimeout(() => beep(880, 0.45, 'triangle', 0.11), 160);
+				setTimeout(() => beep(1040, 0.42, 'triangle', 0.10), 420);
+				setTimeout(() => beep(1320, 0.36, 'triangle', 0.085), 760);
+				setTimeout(() => beep(1600, 0.32, 'triangle', 0.07), 1120);
+			} else {
+				// extended descending/warm sequence for break->work (more notes, longer)
+				beep(440, 0.56, 'sine', 0.12);
+				setTimeout(() => beep(520, 0.5, 'sine', 0.11), 200);
+				setTimeout(() => beep(392, 0.46, 'sine', 0.095), 520);
+				setTimeout(() => beep(330, 0.42, 'sine', 0.085), 900);
+				setTimeout(() => beep(260, 0.38, 'sine', 0.07), 1280);
+			}
+		}
+
+		persistSettings();
+		renderNow();
+	</script>
+</body>
+</html>
