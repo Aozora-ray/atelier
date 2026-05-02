@@ -526,6 +526,7 @@
 		let settings = loadSettings();
 		let transitionToken = null;
 		let alarmLoopId = null;
+		let activeNotification = null;
 
 		applySettingsToForm();
 		updateSettingsSummary();
@@ -551,6 +552,10 @@
 				alarmLoopId = null;
 				elements.ringWrap.classList.remove('pulse');
 				elements.ringWrap.style.cursor = '';
+			}
+			if (activeNotification) {
+				activeNotification.close();
+				activeNotification = null;
 			}
 		}
 
@@ -607,6 +612,10 @@
 		function showPhaseNotification(isWorkPhase) {
 			if (!('Notification' in window)) return;
 			if (Notification.permission !== 'granted') return;
+			if (activeNotification) {
+				activeNotification.close();
+				activeNotification = null;
+			}
 			const title = isWorkPhase ? '作業開始' : '休憩開始';
 			const body = isWorkPhase ? '作業フェーズが始まりました。' : '休憩フェーズが始まりました。';
 			try {
@@ -615,10 +624,17 @@
 					tag: 'atelier-pomodoro-phase',
 					renotify: true,
 				});
+				activeNotification = n;
 				n.onclick = () => {
 					try { window.focus(); } catch (e) {}
 					stopAlarm();
 					n.close();
+					activeNotification = null;
+				};
+				n.onclose = () => {
+					if (activeNotification === n) {
+						activeNotification = null;
+					}
 				};
 			} catch (e) {
 				// ignore
@@ -799,8 +815,11 @@
 
 			const token = `${timeline.phaseIsWork ? 'w' : 'b'}:${timeline.phaseStart.getTime()}`;
 			if (transitionToken !== token) {
-				if (transitionToken !== null && settings.soundEnabled) {
-					fireTransitionSound(timeline.phaseIsWork);
+				if (transitionToken !== null) {
+					if (settings.soundEnabled) {
+						fireTransitionSound(timeline.phaseIsWork);
+					}
+					showPhaseNotification(timeline.phaseIsWork);
 				}
 				transitionToken = token;
 			}
