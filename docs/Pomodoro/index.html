@@ -361,8 +361,8 @@
 		}
 
 		@keyframes pulse {
-			0%, 100% { transform: scale(1); }
-			50% { transform: scale(1.03); }
+			0%, 100% { filter: brightness(1) drop-shadow(0 0 0px rgba(255,255,255,0)); }
+			50% { filter: brightness(1.2) drop-shadow(0 0 24px rgba(255,255,255,0.4)); }
 		}
 
 		@media (max-width: 780px) {
@@ -449,7 +449,7 @@
 		</footer>
 	</div>
 
-	<div class="modal-backdrop" id="settingsModal" hidden>
+	<div class="modal-backdrop" id="settingsModal" hidden z-index="50">
 		<div class="modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
 			<h2 id="settingsTitle">タイマー設定</h2>
 			<div class="form-grid">
@@ -464,6 +464,10 @@
 				<div class="field">
 					<label for="breakMinutes">休憩時間（分）</label>
 					<input type="number" id="breakMinutes" min="1" max="60" step="1">
+				</div>
+				<div class="field">
+					<label for="volumeMultiplier">通知音量</label>
+					<input type="range" id="volumeMultiplier" min="0" max="64" step="0.5" value="1">
 				</div>
 
 			</div>
@@ -482,6 +486,7 @@
 			workMinutes: 25,
 				breakMinutes: 5,
 			soundEnabled: true,
+			volumeMultiplier: 1,
 		};
 
 		const elements = {
@@ -505,6 +510,8 @@
 			startTime: document.getElementById('startTime'),
 			workMinutes: document.getElementById('workMinutes'),
 			breakMinutes: document.getElementById('breakMinutes'),
+			volumeMultiplier: document.getElementById('volumeMultiplier'),
+			ringWrap: document.querySelector('.ring-wrap'),
 		};
 
 		const radius = 140;
@@ -518,6 +525,7 @@
 
 		let settings = loadSettings();
 		let transitionToken = null;
+		let alarmLoopId = null;
 
 		applySettingsToForm();
 		updateSettingsSummary();
@@ -537,30 +545,42 @@
 			}
 		});
 
-		elements.saveSettings.addEventListener('click', () => {
-			const nextSettings = {
-				startTime: elements.startTime.value || DEFAULTS.startTime,
-				workMinutes: clampNumber(elements.workMinutes.value, 1, 180, DEFAULTS.workMinutes),
-				breakMinutes: clampNumber(elements.breakMinutes.value, 1, 60, DEFAULTS.breakMinutes),
-				soundEnabled: settings.soundEnabled,
-			};
-			settings = nextSettings;
-			persistSettings();
-			updateSettingsSummary();
-			closeModal();
-			renderNow();
-		});
-
-		elements.toggleSound.addEventListener('click', async () => {
-			settings.soundEnabled = !settings.soundEnabled;
-			persistSettings();
-			elements.toggleSound.textContent = `通知音: ${settings.soundEnabled ? 'ON' : 'OFF'}`;
-			if (settings.soundEnabled) {
-				await unlockAudio();
-				// stronger preview sound when enabling
-				beep(740, 0.4, 'sine', 0.08);
+		function stopAlarm() {
+			if (alarmLoopId !== null) {
+				clearInterval(alarmLoopId);
+				alarmLoopId = null;
+				elements.ringWrap.classList.remove('pulse');
+				elements.ringWrap.style.cursor = '';
 			}
-		});
+		}
+
+		elements.ringWrap.addEventListener('click', stopAlarm);
+
+			elements.saveSettings.addEventListener('click', () => {
+				const nextSettings = {
+					startTime: elements.startTime.value || DEFAULTS.startTime,
+					workMinutes: clampNumber(elements.workMinutes.value, 1, 180, DEFAULTS.workMinutes),
+					breakMinutes: clampNumber(elements.breakMinutes.value, 1, 60, DEFAULTS.breakMinutes),
+					soundEnabled: settings.soundEnabled,
+					volumeMultiplier: clampVolumeMultiplier(elements.volumeMultiplier.value),
+				};
+				settings = nextSettings;
+				persistSettings();
+				updateSettingsSummary();
+				closeModal();
+				renderNow();
+			});
+
+			elements.toggleSound.addEventListener('click', async () => {
+				settings.soundEnabled = !settings.soundEnabled;
+				persistSettings();
+				elements.toggleSound.textContent = `通知音: ${settings.soundEnabled ? 'ON' : 'OFF'}`;
+				if (settings.soundEnabled) {
+					await unlockAudio();
+					// stronger preview sound when enabling
+					beep(740, 0.4, 'sine', 0.08, settings.volumeMultiplier);
+				}
+			});
 
 	    const primeAudio = () => {
 	      if (settings.soundEnabled) {
@@ -578,8 +598,15 @@
 		});
 
 		document.addEventListener('keydown', (event) => {
-			if (event.key === 'Escape' && !elements.settingsModal.hidden) {
-				closeModal();
+			if (event.key === 'Escape') {
+				if (!elements.settingsModal.hidden) {
+					closeModal();
+				}
+				stopAlarm();
+			}
+			if (event.key === 'Enter' && !elements.settingsModal.hidden) {
+				event.preventDefault();
+				elements.saveSettings.click();
 			}
 		});
 
@@ -592,6 +619,7 @@
 					...DEFAULTS,
 					...(parsed || {}),
 					soundEnabled: parsed?.soundEnabled ?? DEFAULTS.soundEnabled,
+					volumeMultiplier: parsed?.volumeMultiplier ?? DEFAULTS.volumeMultiplier,
 				};
 			} catch {
 				return { ...DEFAULTS };
@@ -607,8 +635,15 @@
 			elements.startTime.value = settings.startTime;
 			elements.workMinutes.value = settings.workMinutes;
 			elements.breakMinutes.value = settings.breakMinutes;
+			elements.volumeMultiplier.value = settings.volumeMultiplier;
 			elements.toggleSound.textContent = `通知音: ${settings.soundEnabled ? 'ON' : 'OFF'}`;
 		}
+
+		elements.volumeMultiplier.addEventListener('change', async () => {
+			await unlockAudio();
+			const tempVol = clampNumber(elements.volumeMultiplier.value, 0, 64, 1);
+			beep(740, 0.3, 'sine', 0.08, tempVol);
+		});
 
 		function updateSettingsSummary() {
 			elements.settingsSummary.textContent = `Work ${settings.workMinutes}分 / Break ${settings.breakMinutes}分`;
@@ -625,6 +660,14 @@
 				return fallback;
 			}
 			return Math.min(max, Math.max(min, num));
+		}
+
+		function clampVolumeMultiplier(value) {
+			const num = Number.parseFloat(value);
+			if (Number.isNaN(num)) {
+				return DEFAULTS.volumeMultiplier;
+			}
+			return Math.min(64, Math.max(0, num));
 		}
 
 		function parseAnchorToday(timeString) {
@@ -750,7 +793,7 @@
 			audio.unlocked = true;
 		}
 
-		function beep(frequency, duration, type = 'sine', gainValue = 0.06) {
+		function beep(frequency, duration, type = 'sine', gainValue = 0.06, overrideVol = undefined) {
 			if (!settings.soundEnabled) {
 				return;
 			}
@@ -760,9 +803,10 @@
 			const context = audio.context;
 			const oscillator = context.createOscillator();
 			const gain = context.createGain();
+			const vol = overrideVol !== undefined ? overrideVol : (settings.volumeMultiplier !== undefined ? settings.volumeMultiplier : 1);
 			oscillator.type = type;
 			oscillator.frequency.value = frequency;
-			gain.gain.value = gainValue;
+			gain.gain.value = gainValue * vol;
 			oscillator.connect(gain);
 			gain.connect(context.destination);
 			oscillator.start();
@@ -772,21 +816,32 @@
 
 		async function fireTransitionSound(isWorkPhase) {
 			await unlockAudio();
-			if (isWorkPhase) {
-				// extended ascending sequence for work->break (more notes, longer)
-				beep(660, 0.5, 'triangle', 0.12);
-				setTimeout(() => beep(880, 0.45, 'triangle', 0.11), 160);
-				setTimeout(() => beep(1040, 0.42, 'triangle', 0.10), 420);
-				setTimeout(() => beep(1320, 0.36, 'triangle', 0.085), 760);
-				setTimeout(() => beep(1600, 0.32, 'triangle', 0.07), 1120);
-			} else {
-				// extended descending/warm sequence for break->work (more notes, longer)
-				beep(440, 0.56, 'sine', 0.12);
-				setTimeout(() => beep(520, 0.5, 'sine', 0.11), 200);
-				setTimeout(() => beep(392, 0.46, 'sine', 0.095), 520);
-				setTimeout(() => beep(330, 0.42, 'sine', 0.085), 900);
-				setTimeout(() => beep(260, 0.38, 'sine', 0.07), 1280);
-			}
+
+			// アラーム状態にする
+			elements.ringWrap.classList.add('pulse');
+			elements.ringWrap.style.cursor = 'pointer';
+
+			const playSequence = () => {
+				if (isWorkPhase) {
+					beep(660, 0.5, 'triangle', 0.12);
+					setTimeout(() => beep(880, 0.45, 'triangle', 0.11), 160);
+					setTimeout(() => beep(1040, 0.42, 'triangle', 0.10), 420);
+					setTimeout(() => beep(1320, 0.36, 'triangle', 0.085), 760);
+					setTimeout(() => beep(1600, 0.32, 'triangle', 0.07), 1120);
+				} else {
+					beep(440, 0.56, 'sine', 0.12);
+					setTimeout(() => beep(520, 0.5, 'sine', 0.11), 200);
+					setTimeout(() => beep(392, 0.46, 'sine', 0.095), 520);
+					setTimeout(() => beep(330, 0.42, 'sine', 0.085), 900);
+					setTimeout(() => beep(260, 0.38, 'sine', 0.07), 1280);
+				}
+			};
+
+			// すでに鳴っている場合は一度止める
+			if (alarmLoopId !== null) clearInterval(alarmLoopId);
+
+			playSequence();
+			alarmLoopId = setInterval(playSequence, 2000);
 		}
 
 		persistSettings();
