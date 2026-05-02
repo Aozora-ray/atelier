@@ -582,14 +582,48 @@
 				}
 			});
 
-	    const primeAudio = () => {
-	      if (settings.soundEnabled) {
-	        unlockAudio();
-	      }
-	    };
+		const primeAudio = () => {
+			if (settings.soundEnabled) {
+				unlockAudio();
+			}
+			// Request notification permission on first user interaction
+			requestNotificationPermission();
+		};
 
-	    document.addEventListener('pointerdown', primeAudio, { once: true, capture: true });
-	    document.addEventListener('keydown', primeAudio, { once: true, capture: true });
+		document.addEventListener('pointerdown', primeAudio, { once: true, capture: true });
+		document.addEventListener('keydown', primeAudio, { once: true, capture: true });
+
+		async function requestNotificationPermission() {
+			if (!('Notification' in window)) return;
+			try {
+				if (Notification.permission === 'default') {
+					await Notification.requestPermission();
+				}
+			} catch (e) {
+				// ignore
+			}
+		}
+
+		function showPhaseNotification(isWorkPhase) {
+			if (!('Notification' in window)) return;
+			if (Notification.permission !== 'granted') return;
+			const title = isWorkPhase ? '作業開始' : '休憩開始';
+			const body = isWorkPhase ? '作業フェーズが始まりました。' : '休憩フェーズが始まりました。';
+			try {
+				const n = new Notification(title, {
+					body,
+					tag: 'atelier-pomodoro-phase',
+					renotify: true,
+				});
+				n.onclick = () => {
+					try { window.focus(); } catch (e) {}
+					stopAlarm();
+					n.close();
+				};
+			} catch (e) {
+				// ignore
+			}
+		}
 
 		document.addEventListener('visibilitychange', () => {
 			if (!document.hidden) {
@@ -820,6 +854,11 @@
 			// アラーム状態にする
 			elements.ringWrap.classList.add('pulse');
 			elements.ringWrap.style.cursor = 'pointer';
+
+			// show a desktop notification when the page is in background
+			if (document.hidden) {
+				showPhaseNotification(isWorkPhase);
+			}
 
 			const playSequence = () => {
 				if (isWorkPhase) {
