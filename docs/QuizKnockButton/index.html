@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>QuizKnock Buttons</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: #ffffff;
+            color: #333333;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        header {
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 1.2rem;
+            font-weight: 400;
+            color: #888888;
+            margin: 0;
+        }
+
+        #button-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 15px;
+            width: 100%;
+            max-width: 1000px;
+        }
+
+        .sound-button {
+            background-color: #ffffff;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 15px 10px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+            word-wrap: break-word;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            min-height: 60px;
+        }
+
+        .sound-button:hover {
+            background-color: #f8f8f8;
+            border-color: #cccccc;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        .sound-button:active {
+            transform: translateY(0);
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+            background-color: #f0f0f0;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>QuizKnock Buttons</h1>
+    </header>
+
+    <main id="button-container">
+        <!-- Buttons will be generated here -->
+    </main>
+
+    <script>
+        async function loadButtons() {
+            const container = document.getElementById('button-container');
+            
+            try {
+                const response = await fetch('sounds.csv');
+                if (!response.ok) {
+                    throw new Error('Failed to load sounds.csv');
+                }
+                
+                const text = await response.text();
+                const filenames = text.split(/\r?\n/).filter(line => line.trim() !== '');
+
+                filenames.forEach(filename => {
+                    const button = document.createElement('button');
+                    button.className = 'sound-button';
+                    
+                    // Remove extension for button label
+                    const label = filename.substring(0, filename.lastIndexOf('.')) || filename;
+                    button.textContent = label;
+
+                    button.onclick = () => {
+                        const audio = new Audio('sound/' + encodeURIComponent(filename));
+                        audio.play().catch(e => console.error('Error playing sound:', e));
+                    };
+
+                    container.appendChild(button);
+                });
+            } catch (error) {
+                console.error('Error:', error);
+                container.innerHTML = '<p>音源リストの読み込みに失敗しました。</p>';
+            }
+        }
+
+        window.onload = loadButtons;
+    </script>
+</body>
+</html>
