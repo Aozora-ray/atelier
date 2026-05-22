@@ -17,7 +17,7 @@
         }
 
         header {
-            margin-bottom: 30px;
+            margin-bottom: 20px;
             text-align: center;
         }
 
@@ -26,6 +26,27 @@
             font-weight: 400;
             color: #888888;
             margin: 0;
+        }
+
+        #search-container {
+            margin-bottom: 30px;
+            width: 100%;
+            max-width: 400px;
+        }
+
+        #search-input {
+            width: 100%;
+            padding: 12px 15px;
+            font-size: 1rem;
+            border: 1px solid #e0e0e0;
+            border-radius: 25px;
+            box-sizing: border-box;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        #search-input:focus {
+            border-color: #888888;
         }
 
         #button-container {
@@ -51,6 +72,7 @@
             align-items: center;
             text-align: center;
             min-height: 60px;
+            user-select: none;
         }
 
         .sound-button:hover {
@@ -73,45 +95,136 @@
         <h1>QuizKnock Buttons</h1>
     </header>
 
+    <div id="search-container">
+        <input type="text" id="search-input" placeholder="音声を検索..." autocomplete="off">
+    </div>
+
     <main id="button-container">
         <!-- Buttons will be generated here -->
     </main>
 
     <script>
-        async function loadButtons() {
-            const container = document.getElementById('button-container');
-            
-            try {
-                const response = await fetch('sounds.csv');
-                if (!response.ok) {
-                    throw new Error('Failed to load sounds.csv');
+        let soundData = [];
+
+        // Levenshtein distance algorithm
+        function getLevenshteinDistance(a, b) {
+            if (a.length === 0) return b.length;
+            if (b.length === 0) return a.length;
+
+            const matrix = [];
+            for (let i = 0; i <= b.length; i++) {
+                matrix[i] = [i];
+            }
+            for (let j = 0; j <= a.length; j++) {
+                matrix[0][j] = j;
+            }
+
+            for (let i = 1; i <= b.length; i++) {
+                for (let j = 1; j <= a.length; j++) {
+                    if (b.charAt(i - 1) === a.charAt(j - 1)) {
+                        matrix[i][j] = matrix[i - 1][j - 1];
+                    } else {
+                        matrix[i][j] = Math.min(
+                            matrix[i - 1][j - 1] + 1,
+                            matrix[i][j - 1] + 1,
+                            matrix[i - 1][j] + 1
+                        );
+                    }
                 }
-                
-                const text = await response.text();
-                const filenames = text.split(/\r?\n/).filter(line => line.trim() !== '');
+            }
+            return matrix[b.length][a.length];
+        }
 
-                filenames.forEach(filename => {
-                    const button = document.createElement('button');
-                    button.className = 'sound-button';
-                    
-                    // Remove extension for button label
-                    const label = filename.substring(0, filename.lastIndexOf('.')) || filename;
-                    button.textContent = label;
+        function calculateScore(query, target) {
+            if (!query) return 0;
+            const q = query.toLowerCase();
+            const t = target.toLowerCase();
 
-                    button.onclick = () => {
-                        const audio = new Audio('sound/' + encodeURIComponent(filename));
-                        audio.play().catch(e => console.error('Error playing sound:', e));
-                    };
+            if (t.includes(q)) {
+                return (t.indexOf(q) / 100) - 1.0; 
+            }
 
-                    container.appendChild(button);
+            const distance = getLevenshteinDistance(q, t);
+            return distance / Math.max(q.length, t.length);
+        }
+
+        function renderButtons(query = '') {
+            const container = document.getElementById('button-container');
+            container.innerHTML = '';
+
+            let filteredData = [...soundData];
+
+            if (query) {
+                filteredData.forEach(item => {
+                    const scoreName = calculateScore(query, item.label);
+                    const scoreYomi = item.yomi ? calculateScore(query, item.yomi) : Infinity;
+                    item.currentScore = Math.min(scoreName, scoreYomi);
                 });
-            } catch (error) {
-                console.error('Error:', error);
-                container.innerHTML = '<p>音源リストの読み込みに失敗しました。</p>';
+                filteredData.sort((a, b) => a.currentScore - b.currentScore);
+            }
+
+            filteredData.forEach(item => {
+                const button = document.createElement('button');
+                button.className = 'sound-button';
+                button.textContent = item.label;
+
+                button.onclick = () => {
+                    try {
+                        // Create a new Audio instance for each click to allow simultaneous playback
+                        const instance = new Audio('sound/' + encodeURIComponent(item.filename));
+                        const playPromise = instance.play();
+                        if (playPromise !== undefined) {
+                            playPromise.catch(e => {
+                                console.error('Playback failed:', e);
+                                alert('再生に失敗しました: ' + item.filename + '\n' + e.name + ': ' + e.message);
+                            });
+                        }
+                    } catch (err) {
+                        console.error('Execution error:', err);
+                        alert('エラーが発生しました: ' + err.message);
+                    }
+                };
+
+                container.appendChild(button);
+            });
+
+            if (filteredData.length === 0) {
+                container.innerHTML = '<p>一致する音声が見つかりませんでした。</p>';
             }
         }
 
-        window.onload = loadButtons;
+        async function init() {
+            try {
+                const response = await fetch('sounds.csv');
+                if (!response.ok) {
+                    throw new Error('Failed to load sounds.csv: ' + response.statusText);
+                }
+                
+                const text = await response.text();
+                const lines = text.split(/\r?\n|\r/).filter(line => line.trim() !== '');
+
+                soundData = lines.map(line => {
+                    const parts = line.split(',');
+                    const filename = parts[0].trim();
+                    const yomi = parts[1] ? parts[1].trim() : '';
+                    const label = filename.substring(0, filename.lastIndexOf('.')) || filename;
+                    return { filename, yomi, label };
+                });
+
+                renderButtons();
+
+                const searchInput = document.getElementById('search-input');
+                searchInput.addEventListener('input', (e) => {
+                    renderButtons(e.target.value);
+                });
+
+            } catch (error) {
+                console.error('Error:', error);
+                document.getElementById('button-container').innerHTML = '<p>データの読み込みに失敗しました: ' + error.message + '</p>';
+            }
+        }
+
+        window.addEventListener('DOMContentLoaded', init);
     </script>
 </body>
 </html>
