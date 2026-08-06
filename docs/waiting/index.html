@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Delay & Pulse Simulator</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-color: #0b0f19;
+      --card-bg: #111827;
+      --border-color: #1f2937;
+      --accent-color: #3b82f6;
+      --stop-color: #ef4444;
+      
+      /* Lamp colors */
+      --lamp-off: #1f2937;
+      --lamp-on: #10b981;
+      --lamp-on-glow: rgba(16, 185, 129, 0.6);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg-color);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #f3f4f6;
+      padding: 40px 20px;
+    }
+
+    .app-layout {
+      display: flex;
+      gap: 30px;
+      justify-content: center;
+      flex-wrap: wrap;
+      width: 100%;
+      max-width: 800px;
+    }
+
+    .card {
+      flex: 1;
+      min-width: 320px;
+      max-width: 380px;
+      background: var(--card-bg);
+      border: 1px solid var(--border-color);
+      border-radius: 24px;
+      padding: 40px 30px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 40px;
+    }
+
+    /* Card Title */
+    .card-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #9ca3af;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      text-align: center;
+      margin-bottom: -10px;
+    }
+
+    /* Time Setting Section */
+    .timer-setting {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .setting-label {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: #6b7280;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+    }
+
+    .input-wrapper {
+      display: flex;
+      align-items: center;
+      background: #0b0f19;
+      border: 1px solid var(--border-color);
+      border-radius: 16px;
+      padding: 8px 16px;
+      width: 100%;
+      max-width: 240px;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .input-wrapper:focus-within {
+      border-color: var(--accent-color);
+      box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
+    }
+
+    .time-input {
+      background: transparent;
+      border: none;
+      outline: none;
+      color: #f3f4f6;
+      font-size: 1.8rem;
+      font-weight: 600;
+      width: 100%;
+      text-align: right;
+      padding-right: 8px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Hide arrows for Chrome, Safari, Edge, Opera */
+    .time-input::-webkit-outer-spin-button,
+    .time-input::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    /* Hide arrows for Firefox */
+    .time-input[type=number] {
+      -moz-appearance: textfield;
+    }
+
+    .unit {
+      font-size: 1.1rem;
+      font-weight: 500;
+      color: #9ca3af;
+      min-width: 32px;
+    }
+
+    /* Device Panel */
+    .device-panel {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 30px;
+      width: 100%;
+    }
+
+    /* Lamp (Small circle) */
+    .lamp {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--lamp-off);
+      border: 3px solid #1f2937;
+      transition: background-color 0.05s ease, box-shadow 0.05s ease;
+    }
+
+    .lamp.state-on {
+      background: var(--lamp-on);
+      box-shadow: 
+        0 0 20px var(--lamp-on-glow),
+        0 0 40px var(--lamp-on-glow);
+    }
+
+    /* Main Big Button */
+    .action-btn {
+      width: 160px;
+      height: 160px;
+      border-radius: 50%;
+      border: none;
+      outline: none;
+      cursor: pointer;
+      background: #1f2937;
+      color: #f3f4f6;
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: 1px;
+      box-shadow: 
+        0 8px 20px rgba(0, 0, 0, 0.4),
+        inset 0 2px 4px rgba(255, 255, 255, 0.05);
+      transition: all 0.2s ease;
+    }
+
+    .action-btn:hover {
+      background: #374151;
+      transform: translateY(-2px);
+    }
+
+    .action-btn:active {
+      background: #1f2937;
+      transform: translateY(2px);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.4);
+    }
+
+    /* Blink Stop Button State */
+    .action-btn.btn-active {
+      background: var(--stop-color);
+      box-shadow: 
+        0 8px 20px rgba(239, 68, 68, 0.2),
+        inset 0 2px 4px rgba(255, 255, 255, 0.1);
+    }
+
+    .action-btn.btn-active:hover {
+      background: #dc2626;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app-layout">
+    
+    <!-- 左側モジュール: 遅延シミュレータ -->
+    <div class="card">
+      <h2 class="card-title">Delay Simulator</h2>
+      
+      <div class="timer-setting">
+        <span class="setting-label">Delay Time</span>
+        <div class="input-wrapper">
+          <input 
+            type="number" 
+            id="delay-input" 
+            class="time-input" 
+            value="0.150" 
+            min="0.001" 
+            step="0.001"
+            placeholder="0.000"
+          >
+          <span class="unit">秒</span>
+        </div>
+      </div>
+
+      <div class="device-panel">
+        <div class="lamp" id="delay-lamp"></div>
+        <button class="action-btn" id="btn-delay-trigger">PUSH</button>
+      </div>
+    </div>
+
+    <!-- 右側モジュール: 点滅シミュレータ -->
+    <div class="card">
+      <h2 class="card-title">Pulse Generator</h2>
+      
+      <div class="timer-setting">
+        <span class="setting-label">Interval</span>
+        <div class="input-wrapper">
+          <input 
+            type="number" 
+            id="blink-input" 
+            class="time-input" 
+            value="500" 
+            min="1" 
+            step="1"
+            placeholder="0"
+          >
+          <span class="unit">ms</span>
+        </div>
+      </div>
+
+      <div class="device-panel">
+        <div class="lamp" id="blink-lamp"></div>
+        <button class="action-btn" id="btn-blink-trigger">START</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // ==========================================
+    // 左側: Delay Simulator (遅延シミュレータ)
+    // ==========================================
+    const delayInput = document.getElementById('delay-input');
+    const delayLamp = document.getElementById('delay-lamp');
+    const btnDelayTrigger = document.getElementById('btn-delay-trigger');
+
+    let delayTimeout = null;
+    let delayOffTimeout = null;
+
+    delayInput.addEventListener('blur', () => {
+      let val = parseFloat(delayInput.value);
+      if (isNaN(val) || val < 0.001) {
+        val = 0.001;
+      }
+      delayInput.value = val.toFixed(3);
+    });
+
+    btnDelayTrigger.addEventListener('click', () => {
+      clearTimeout(delayTimeout);
+      clearTimeout(delayOffTimeout);
+      
+      delayLamp.classList.remove('state-on');
+
+      const delaySeconds = parseFloat(delayInput.value) || 0;
+      const delayMs = Math.round(delaySeconds * 1000);
+
+      delayTimeout = setTimeout(() => {
+        delayLamp.classList.add('state-on');
+
+        delayOffTimeout = setTimeout(() => {
+          delayLamp.classList.remove('state-on');
+        }, 1000);
+      }, delayMs);
+    });
+
+
+    // ==========================================
+    // 右側: Pulse Generator (点滅シミュレータ)
+    // ==========================================
+    const blinkInput = document.getElementById('blink-input');
+    const blinkLamp = document.getElementById('blink-lamp');
+    const btnBlinkTrigger = document.getElementById('btn-blink-trigger');
+
+    let blinkInterval = null;
+    let isBlinking = false;
+
+    blinkInput.addEventListener('blur', () => {
+      let val = parseInt(blinkInput.value, 10);
+      if (isNaN(val) || val < 1) {
+        val = 1;
+      }
+      blinkInput.value = val;
+    });
+
+    btnBlinkTrigger.addEventListener('click', () => {
+      if (isBlinking) {
+        stopBlinking();
+      } else {
+        startBlinking();
+      }
+    });
+
+    function startBlinking() {
+      isBlinking = true;
+      btnBlinkTrigger.textContent = 'STOP';
+      btnBlinkTrigger.classList.add('btn-active');
+      blinkInput.disabled = true;
+
+      const intervalMs = parseInt(blinkInput.value, 10) || 500;
+
+      // 初回は即時オンにするか、指定時間後にトグルするか。
+      // ここでは即座にオンにしてからインターバルを開始します。
+      blinkLamp.classList.add('state-on');
+
+      blinkInterval = setInterval(() => {
+        blinkLamp.classList.toggle('state-on');
+      }, intervalMs);
+    }
+
+    function stopBlinking() {
+      isBlinking = false;
+      btnBlinkTrigger.textContent = 'START';
+      btnBlinkTrigger.classList.remove('btn-active');
+      blinkInput.disabled = false;
+
+      clearInterval(blinkInterval);
+      blinkLamp.classList.remove('state-on');
+    }
+  </script>
+</body>
+</html>
