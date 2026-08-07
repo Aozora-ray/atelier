@@ -16,16 +16,16 @@ function generateGradientHex(index, total) {
 
 // --- 発光パターンテーブル (main.c 仕様) ---
 const LIGHT_PATTERNS = [
-    { id: 0,  name: "0 (0x0): 黒 (消灯)", val: 0 },
-    { id: 1,  name: "1 (0x1): 黒 - 色 (反転点滅)", val: 1 },
-    { id: 2,  name: "2 (0x2): 黒 - 反転色 (点滅)", val: 2 },
-    { id: 3,  name: "3 (0x3): 黒 - 白 (高速点滅)", val: 3 },
-    { id: 4,  name: "4 (0x4): 色 (常時点灯)", val: 4 },
-    { id: 5,  name: "5 (0x5): 色 - 黒 (反転点滅)", val: 5 },
-    { id: 6,  name: "6 (0x6): 色 - 白 (点滅)", val: 6 },
-    { id: 7,  name: "7 (0x7): 色 - 反転色 (高速点滅)", val: 7 },
-    { id: 8,  name: "8 (0x8): 反転色 (常時点灯)", val: 8 },
-    { id: 9,  name: "9 (0x9): 反転色 - 白 (反転点滅)", val: 9 },
+    { id: 0, name: "0 (0x0): 黒 (消灯)", val: 0 },
+    { id: 1, name: "1 (0x1): 黒 - 色 (反転点滅)", val: 1 },
+    { id: 2, name: "2 (0x2): 黒 - 反転色 (点滅)", val: 2 },
+    { id: 3, name: "3 (0x3): 黒 - 白 (高速点滅)", val: 3 },
+    { id: 4, name: "4 (0x4): 色 (常時点灯)", val: 4 },
+    { id: 5, name: "5 (0x5): 色 - 黒 (反転点滅)", val: 5 },
+    { id: 6, name: "6 (0x6): 色 - 白 (点滅)", val: 6 },
+    { id: 7, name: "7 (0x7): 色 - 反転色 (高速点滅)", val: 7 },
+    { id: 8, name: "8 (0x8): 反転色 (常時点灯)", val: 8 },
+    { id: 9, name: "9 (0x9): 反転色 - 白 (反転点滅)", val: 9 },
     { id: 10, name: "10 (0xA): 反転色 - 黒 (点滅)", val: 10 },
     { id: 11, name: "11 (0xB): 反転色 - 色 (高速点滅)", val: 11 },
     { id: 12, name: "12 (0xC): 白 (常時点灯)", val: 12 },
@@ -36,22 +36,22 @@ const LIGHT_PATTERNS = [
 
 // --- メロディテーブル (main.c と完全同一データ) ---
 const MELODIES = [
-    { id: 0,  name: "0: 無音", tones: [{f: 0, d: 50}] },
-    { id: 1,  name: "1: 押す1 (早稲田式1)", tones: [{f: 1490, d: 10}, {f: 1172, d: 40}] },
-    { id: 2,  name: "2: 押す2 (早稲田式2)", tones: [{f: 1172, d: 40}] },
-    { id: 3,  name: "3: 押す3 (早稲田式3)", tones: [{f: 1490, d: 5}, {f: 1172, d: 30}] },
-    { id: 4,  name: "4: 押す4 (オリジナル1)", tones: [{f: 1318, d: 7}, {f: 1046, d: 33}] },
-    { id: 5,  name: "5: 遅延", tones: [{f: 0, d: 255}, {f: 0, d: 255}] },
-    { id: 6,  name: "6: 同着", tones: [{f: 1490, d: 27}, {f: 0, d: 3}, {f: 1490, d: 27}, {f: 0, d: 3}, {f: 1490, d: 30}, {f: 0, d: 60}] },
-    { id: 7,  name: "7: 正解1 (早稲田式)", tones: [{f: 1490, d: 5}, {f: 1172, d: 5}, {f: 1490, d: 5}, {f: 1172, d: 5}, {f: 1490, d: 5}, {f: 1172, d: 5}, {f: 1490, d: 5}, {f: 1172, d: 40}] },
-    { id: 8,  name: "8: 正解2 (オリジナル1)", tones: [{f: 1318, d: 10}, {f: 1046, d: 10}, {f: 1318, d: 10}, {f: 1046, d: 40}] },
-    { id: 9,  name: "9: 誤答1 (早稲田式)", tones: [{f: 243, d: 10}, {f: 0, d: 10}, {f: 243, d: 40}] },
-    { id: 10, name: "10 (0xA): 誤答2 (オリジナル1)", tones: [{f: 165, d: 7}, {f: 0, d: 3}, {f: 165, d: 40}] },
-    { id: 11, name: "11 (0xB): 起動1 (プリセット1)", tones: [{f: 1244, d: 40}, {f: 622, d: 10}, {f: 932, d: 30}, {f: 830, d: 40}, {f: 0, d: 17}, {f: 1244, d: 30}, {f: 932, d: 40}] },
-    { id: 12, name: "12 (0xC): 起動2 (プリセット2)", tones: [{f: 1000, d: 25}, {f: 1319, d: 50}, {f: 1480, d: 25}, {f: 1976, d: 100}] },
-    { id: 13, name: "13 (0xD): 起動3 (プリセット3)", tones: [{f: 1244, d: 18}, {f: 0, d: 18}, {f: 1244, d: 9}, {f: 0, d: 9}, {f: 1244, d: 9}, {f: 0, d: 9}, {f: 1244, d: 9}, {f: 0, d: 9}, {f: 1661, d: 9}, {f: 0, d: 9}, {f: 1396, d: 9}, {f: 0, d: 9}, {f: 1244, d: 18}, {f: 0, d: 37}, {f: 1396, d: 18}, {f: 0, d: 18}, {f: 1396, d: 18}] },
-    { id: 14, name: "14 (0xE): 起動4 (プリセット4)", tones: [{f: 1661, d: 25}, {f: 1245, d: 25}, {f: 831, d: 25}, {f: 932, d: 40}] },
-    { id: 15, name: "15 (0xF): プリセット変更", tones: [{f: 1318, d: 7}, {f: 0, d: 3}, {f: 1318, d: 7}] }
+    { id: 0, name: "0: 無音", tones: [{ f: 0, d: 50 }] },
+    { id: 1, name: "1: 押す1 (早稲田式1)", tones: [{ f: 1490, d: 10 }, { f: 1172, d: 40 }] },
+    { id: 2, name: "2: 押す2 (早稲田式2)", tones: [{ f: 1172, d: 40 }] },
+    { id: 3, name: "3: 押す3 (早稲田式3)", tones: [{ f: 1490, d: 5 }, { f: 1172, d: 30 }] },
+    { id: 4, name: "4: 押す4 (オリジナル1)", tones: [{ f: 1318, d: 7 }, { f: 1046, d: 33 }] },
+    { id: 5, name: "5: 遅延", tones: [{ f: 0, d: 255 }, { f: 0, d: 255 }] },
+    { id: 6, name: "6: 同着", tones: [{ f: 1490, d: 27 }, { f: 0, d: 3 }, { f: 1490, d: 27 }, { f: 0, d: 3 }, { f: 1490, d: 30 }, { f: 0, d: 60 }] },
+    { id: 7, name: "7: 正解1 (早稲田式)", tones: [{ f: 1490, d: 5 }, { f: 1172, d: 5 }, { f: 1490, d: 5 }, { f: 1172, d: 5 }, { f: 1490, d: 5 }, { f: 1172, d: 5 }, { f: 1490, d: 5 }, { f: 1172, d: 40 }] },
+    { id: 8, name: "8: 正解2 (オリジナル1)", tones: [{ f: 1318, d: 10 }, { f: 1046, d: 10 }, { f: 1318, d: 10 }, { f: 1046, d: 40 }] },
+    { id: 9, name: "9: 誤答1 (早稲田式)", tones: [{ f: 243, d: 10 }, { f: 0, d: 10 }, { f: 243, d: 40 }] },
+    { id: 10, name: "10 (0xA): 誤答2 (オリジナル1)", tones: [{ f: 165, d: 7 }, { f: 0, d: 3 }, { f: 165, d: 40 }] },
+    { id: 11, name: "11 (0xB): 起動1 (プリセット1)", tones: [{ f: 1244, d: 40 }, { f: 622, d: 10 }, { f: 932, d: 30 }, { f: 830, d: 40 }, { f: 0, d: 17 }, { f: 1244, d: 30 }, { f: 932, d: 40 }] },
+    { id: 12, name: "12 (0xC): 起動2 (プリセット2)", tones: [{ f: 1000, d: 25 }, { f: 1319, d: 50 }, { f: 1480, d: 25 }, { f: 1976, d: 100 }] },
+    { id: 13, name: "13 (0xD): 起動3 (プリセット3)", tones: [{ f: 1244, d: 18 }, { f: 0, d: 18 }, { f: 1244, d: 9 }, { f: 0, d: 9 }, { f: 1244, d: 9 }, { f: 0, d: 9 }, { f: 1244, d: 9 }, { f: 0, d: 9 }, { f: 1661, d: 9 }, { f: 0, d: 9 }, { f: 1396, d: 9 }, { f: 0, d: 9 }, { f: 1244, d: 18 }, { f: 0, d: 37 }, { f: 1396, d: 18 }, { f: 0, d: 18 }, { f: 1396, d: 18 }] },
+    { id: 14, name: "14 (0xE): 起動4 (プリセット4)", tones: [{ f: 1661, d: 25 }, { f: 1245, d: 25 }, { f: 831, d: 25 }, { f: 932, d: 40 }] },
+    { id: 15, name: "15 (0xF): プリセット変更", tones: [{ f: 1318, d: 7 }, { f: 0, d: 3 }, { f: 1318, d: 7 }] }
 ];
 
 let audioCtx = null;
@@ -163,7 +163,7 @@ const DEFAULT_TEMPLATES = {
             delay: "12",
             ranks: ["15", ...Array(15).fill("12")]
         },
-        buttons: Array.from({length: 16}, (_, i) => ({
+        buttons: Array.from({ length: 16 }, (_, i) => ({
             color: generateGradientHex(i, 16),
             delay: "0",
             map: (i + 1).toString(),
@@ -188,7 +188,7 @@ const DEFAULT_TEMPLATES = {
             delay: "12",
             ranks: ["15", ...Array(15).fill("12")]
         },
-        buttons: Array.from({length: 16}, (_, i) => ({
+        buttons: Array.from({ length: 16 }, (_, i) => ({
             color: generateGradientHex(i, 16),
             delay: "0",
             map: (i + 1).toString(),
@@ -252,7 +252,7 @@ function getActionModeValue(actionStr) {
         case 'pop': return 1;          // POP (0x1)
         case 'clear': return 2;        // CLEAR / PUSH (0x2)
         case 'reset': return 2;        // 互換性
-        case 'repush': return 3;       // POP | PUSH (0x3)
+        case 'repush': return 7;       // 互換性 (repush+rock)
         case 'pop+rock': return 5;     // POP | ROCK (0x5)
         case 'clear+rock': return 6;   // CLEAR | ROCK (0x6)
         default: return 2;
@@ -296,7 +296,7 @@ function getSettingPayload114() {
     // 16: 着順送り, 17: 遅延, 18: 同着, 19: 正解, 20: 誤答, 21: リセット
     const soundEntries = new Uint8Array(22);
     for (let i = 0; i < 16; i++) {
-        soundEntries[i] = parseInt(document.getElementById(`soundRank${i+1}`)?.value || "0", 10) & 0x0F;
+        soundEntries[i] = parseInt(document.getElementById(`soundRank${i + 1}`)?.value || "0", 10) & 0x0F;
     }
     soundEntries[16] = parseInt(document.getElementById('soundPass')?.value || "16", 10) & 0x0F;
     soundEntries[17] = parseInt(document.getElementById('soundDelay')?.value || "5", 10) & 0x0F;
@@ -326,7 +326,7 @@ function getSettingPayload114() {
     // 7. light_map (8 bytes: 4bit x 16着順)
     let lightMapLow = 0n;
     for (let i = 0; i < 16; i++) {
-        const lVal = BigInt(parseInt(document.getElementById(`lightRank${i+1}`)?.value || "0", 10) & 0x0F);
+        const lVal = BigInt(parseInt(document.getElementById(`lightRank${i + 1}`)?.value || "0", 10) & 0x0F);
         lightMapLow |= (lVal << BigInt(i * 4));
     }
     for (let b = 0; b < 8; b++) {
@@ -344,7 +344,7 @@ function getSettingPayload114() {
     // 9. button_map (8 bytes: 4bit x 16物理ボタン)
     let btnMapVal = 0n;
     for (let i = 0; i < 16; i++) {
-        const mapVal = BigInt((parseInt(document.getElementById(`map${i+1}`)?.value || `${i+1}`, 10) - 1) & 0x0F);
+        const mapVal = BigInt((parseInt(document.getElementById(`map${i + 1}`)?.value || `${i + 1}`, 10) - 1) & 0x0F);
         btnMapVal |= (mapVal << BigInt(i * 4));
     }
     for (let b = 0; b < 8; b++) {
@@ -365,11 +365,11 @@ async function toggleSerialConnection() {
     if (isConnected) {
         // 切断
         if (writer) {
-            try { writer.releaseLock(); } catch(e){}
+            try { writer.releaseLock(); } catch (e) { }
             writer = null;
         }
         if (port) {
-            try { await port.close(); } catch(e){}
+            try { await port.close(); } catch (e) { }
             port = null;
         }
         isConnected = false;
@@ -471,13 +471,13 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!typeClass) return;
 
             const allCards = Array.from(document.querySelectorAll('.' + typeClass));
-            
+
             if (e.shiftKey && lastClickedCard && lastClickedCard.classList.contains(typeClass)) {
                 const start = allCards.indexOf(card);
                 const end = allCards.indexOf(lastClickedCard);
                 const min = Math.min(start, end);
                 const max = Math.max(start, end);
-                
+
                 const targetSelect = !card.classList.contains('selected');
                 for (let i = min; i <= max; i++) {
                     if (targetSelect) {
@@ -489,7 +489,7 @@ document.addEventListener('DOMContentLoaded', () => {
             } else {
                 card.classList.toggle('selected');
             }
-            
+
             lastClickedCard = card;
         }
     });
@@ -509,14 +509,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
             }
         }
-        
+
         if (e.target.classList.contains('sync-input') && (e.target.type === 'color' || e.target.type === 'number' || e.target.type === 'text')) {
             const card = e.target.closest('.button-card');
             if (card && card.classList.contains('selected')) {
                 const inputTypeClass = e.target.classList.contains('color-input') ? 'color-input' : 'number-input';
                 const inputIndex = Array.from(card.querySelectorAll('.' + inputTypeClass)).indexOf(e.target);
                 const newVal = e.target.value;
-                
+
                 document.querySelectorAll('.button-card.selected').forEach(c => {
                     if (c !== card) {
                         const input = c.querySelectorAll('.' + inputTypeClass)[inputIndex];
@@ -536,7 +536,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (card && card.classList.contains('selected')) {
                     const inputIndex = Array.from(card.querySelectorAll('.checkbox-input')).indexOf(e.target);
                     const newVal = e.target.checked;
-                    
+
                     document.querySelectorAll('.button-card.selected').forEach(c => {
                         if (c !== card) {
                             const input = c.querySelectorAll('.checkbox-input')[inputIndex];
@@ -568,7 +568,7 @@ document.addEventListener('DOMContentLoaded', () => {
             const handle = e.target.closest('.drag-handle');
             isDraggingWhip = true;
             whipSourceId = handle.dataset.id;
-            
+
             const rect = handle.getBoundingClientRect();
             whipStartX = rect.left + rect.width / 2;
             whipStartY = rect.top + rect.height / 2;
@@ -585,12 +585,12 @@ document.addEventListener('DOMContentLoaded', () => {
     document.addEventListener('mousemove', (e) => {
         if (isDraggingWhip) {
             updateWhipPath(e.clientX, e.clientY);
-            
+
             document.querySelectorAll('.button-card').forEach(c => c.classList.remove('drag-target'));
-            
+
             const elements = Array.from(document.elementsFromPoint(e.clientX, e.clientY));
             const targetCard = elements.find(el => el.classList && el.classList.contains('button-card'));
-            
+
             if (targetCard) {
                 const targetId = targetCard.id.replace('card', '');
                 if (targetId !== whipSourceId) {
@@ -605,10 +605,10 @@ document.addEventListener('DOMContentLoaded', () => {
             isDraggingWhip = false;
             const overlay = document.getElementById('whipOverlay');
             if (overlay) overlay.style.display = 'none';
-            
+
             const elements = Array.from(document.elementsFromPoint(e.clientX, e.clientY));
             const targetCard = elements.find(el => el.classList && el.classList.contains('button-card'));
-            
+
             if (targetCard) {
                 const targetId = targetCard.id.replace('card', '');
                 if (targetId !== whipSourceId) {
@@ -619,7 +619,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 }
             }
-            
+
             document.querySelectorAll('.button-card').forEach(c => c.classList.remove('drag-target'));
         }
     });
@@ -628,12 +628,12 @@ document.addEventListener('DOMContentLoaded', () => {
         const path = document.getElementById('whipPath');
         if (!path) return;
         const dx = endX - whipStartX;
-        
+
         const ctrl1X = whipStartX + dx / 2;
         const ctrl1Y = whipStartY;
         const ctrl2X = endX - dx / 2;
         const ctrl2Y = endY;
-        
+
         path.setAttribute('d', `M ${whipStartX} ${whipStartY} C ${ctrl1X} ${ctrl1Y}, ${ctrl2X} ${ctrl2Y}, ${endX} ${endY}`);
     }
 
@@ -643,10 +643,10 @@ document.addEventListener('DOMContentLoaded', () => {
 function updateTemplateSelect() {
     const select = document.getElementById('templateSelect');
     if (!select) return;
-    
+
     select.innerHTML = '';
     let templates = JSON.parse(localStorage.getItem('quizTemplates') || '{}');
-    
+
     const userKeys = Object.keys(templates);
     const defaultKeys = Object.keys(DEFAULT_TEMPLATES);
 
@@ -677,7 +677,7 @@ function updateTemplateSelect() {
         defaultGroup.appendChild(opt);
     });
     select.appendChild(defaultGroup);
-    
+
     const last = localStorage.getItem('quizLastTemplate');
     if (last && (userKeys.includes(last) || defaultKeys.includes(last))) {
         select.value = last;
@@ -823,10 +823,10 @@ function getFormData() {
         buttons: []
     };
 
-    for(let i = 1; i <= TOTAL_BUTTONS; i++) {
+    for (let i = 1; i <= TOTAL_BUTTONS; i++) {
         data.sounds.ranks.push(document.getElementById(`soundRank${i}`).value || "0");
         data.lights.ranks.push(document.getElementById(`lightRank${i}`).value || "0");
-        
+
         data.buttons.push({
             color: document.getElementById(`color${i}`).value,
             delay: document.getElementById(`delay${i}`).value,
@@ -849,7 +849,7 @@ function saveNewTemplate() {
     const data = getFormData();
     let templates = JSON.parse(localStorage.getItem('quizTemplates') || '{}');
     templates[name] = data;
-    
+
     localStorage.setItem('quizTemplates', JSON.stringify(templates));
     localStorage.setItem('quizLastTemplate', name);
     showToast(`テンプレート「${name}」を保存しました。`);
@@ -860,7 +860,7 @@ function loadSelectedTemplate() {
     const select = document.getElementById('templateSelect');
     if (!select || !select.value) return;
     const name = select.value;
-    
+
     showConfirm(`テンプレート「${name}」を<br>読み込みますか？`, () => {
         loadTemplate(name);
     });
@@ -869,7 +869,7 @@ function loadSelectedTemplate() {
 function loadTemplate(name, silent = false) {
     let templates = JSON.parse(localStorage.getItem('quizTemplates') || '{}');
     const data = templates[name] || DEFAULT_TEMPLATES[name];
-    
+
     if (!data) {
         if (!silent) showToast('テンプレートが見つかりません。', true);
         return;
@@ -886,8 +886,8 @@ function loadTemplate(name, silent = false) {
             if (document.getElementById('soundDelay')) document.getElementById('soundDelay').value = data.sounds.delay || "5";
             if (document.getElementById('soundSimul')) document.getElementById('soundSimul').value = data.sounds.simul || "6";
             if (document.getElementById('soundReset')) document.getElementById('soundReset').value = data.sounds.reset || "21";
-            for(let i = 0; i < TOTAL_BUTTONS && i < data.sounds.ranks.length; i++) {
-                const el = document.getElementById(`soundRank${i+1}`);
+            for (let i = 0; i < TOTAL_BUTTONS && i < data.sounds.ranks.length; i++) {
+                const el = document.getElementById(`soundRank${i + 1}`);
                 if (el) el.value = data.sounds.ranks[i];
             }
         }
@@ -896,14 +896,14 @@ function loadTemplate(name, silent = false) {
             document.getElementById('lightDefault').value = data.lights.default || "4";
             if (document.getElementById('lightLock')) document.getElementById('lightLock').value = data.lights.lock || "0";
             document.getElementById('lightDelay').value = data.lights.delay || "12";
-            for(let i = 0; i < TOTAL_BUTTONS && i < data.lights.ranks.length; i++) {
-                const el = document.getElementById(`lightRank${i+1}`);
+            for (let i = 0; i < TOTAL_BUTTONS && i < data.lights.ranks.length; i++) {
+                const el = document.getElementById(`lightRank${i + 1}`);
                 if (el) el.value = data.lights.ranks[i];
             }
         }
 
         if (data.buttons) {
-            for(let i = 0; i < TOTAL_BUTTONS && i < data.buttons.length; i++) {
+            for (let i = 0; i < TOTAL_BUTTONS && i < data.buttons.length; i++) {
                 const b = data.buttons[i];
                 const id = i + 1;
                 const colorEl = document.getElementById(`color${id}`);
@@ -942,11 +942,11 @@ function deleteSelectedTemplate() {
         let templates = JSON.parse(localStorage.getItem('quizTemplates') || '{}');
         delete templates[name];
         localStorage.setItem('quizTemplates', JSON.stringify(templates));
-        
+
         if (localStorage.getItem('quizLastTemplate') === name) {
             localStorage.removeItem('quizLastTemplate');
         }
-        
+
         updateTemplateSelect();
         showToast(`テンプレート「${name}」を削除しました。`);
     });
@@ -959,12 +959,12 @@ function savePreset(num) {
 function showToast(message, isError = false) {
     const toast = document.getElementById('toast');
     if (!toast) return;
-    
+
     toast.innerHTML = message;
     toast.style.backgroundColor = isError ? 'var(--danger)' : 'var(--success)';
-    
+
     toast.classList.remove('show');
-    
+
     setTimeout(() => {
         toast.classList.add('show');
         setTimeout(() => {
@@ -978,7 +978,7 @@ let currentConfirmCallback = null;
 function showConfirm(message, callback) {
     const overlay = document.getElementById('confirmOverlay');
     const msgEl = document.getElementById('confirmMessage');
-    
+
     msgEl.innerHTML = message;
     currentConfirmCallback = callback;
     overlay.style.display = 'flex';
@@ -993,10 +993,10 @@ function closeConfirm() {
 function sendTestMessage() {
     const input = document.getElementById('testInput');
     if (!input) return;
-    
+
     const text = input.value.trim();
     let numberArray = [];
-    
+
     if (text) {
         numberArray = text.split(/\s+/).map(str => Number(str));
         if (numberArray.some(isNaN)) {
@@ -1004,7 +1004,7 @@ function sendTestMessage() {
             return;
         }
     }
-    
+
     receiveTestData(numberArray);
     closeModal('testModal');
     input.value = '';
@@ -1090,21 +1090,21 @@ function updateLighting() {
     });
 
     const defaultMode = parseInt(document.getElementById('lightDefault')?.value || "4", 10);
-    
+
     const rankModes = [];
     for (let i = 1; i <= TOTAL_BUTTONS; i++) {
         rankModes[i] = parseInt(document.getElementById(`lightRank${i}`)?.value || "0", 10);
     }
-    
+
     for (let i = 1; i <= TOTAL_BUTTONS; i++) {
         const card = document.getElementById(`card${i}`);
         if (!card) continue;
-        
+
         let rank = currentArrivals.indexOf(i) + 1;
         let mode = defaultMode;
-        
+
         const rankBg = document.getElementById(`rankBg${i}`);
-        
+
         if (rank > 0 && rank <= TOTAL_BUTTONS) {
             mode = rankModes[rank];
             if (rankBg) {
@@ -1117,10 +1117,10 @@ function updateLighting() {
                 rankBg.classList.remove('active');
             }
         }
-        
+
         const colorInput = document.getElementById(`color${i}`);
         const hex = colorInput ? colorInput.value : "#ffffff";
-        
+
         // 色1: 指定カラー、色2: 反対色 (#00ffff または反転補色)
         const r = parseInt(hex.slice(1, 3), 16) || 0;
         const g = parseInt(hex.slice(3, 5), 16) || 0;
@@ -1130,9 +1130,9 @@ function updateLighting() {
         const wCol = "rgba(255, 255, 255, 0.25)";
         const c1Col = hex + "60";
         const c2Col = invHex + "60";
-        
+
         let bgColor = "";
-        
+
         const baseLight = (mode >> 2) & 0x03;
         const blinkMask = mode & 0x03;
 
@@ -1147,7 +1147,7 @@ function updateLighting() {
             case 2: bgColor = c2Col; break;     // 2: 色2 (補色・反対色)
             case 3: bgColor = wCol; break;      // 3: 白
         }
-        
+
         card.style.backgroundColor = bgColor;
     }
 }
